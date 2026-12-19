@@ -14,12 +14,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "5.3.1",
     "@fontsource-variable/golos-text": "5.3.1",
     "@fontsource-variable/manrope": "5.3.2",
-    "astro": "7.5.2"
+    "astro": "7.5.2",
+    "gsap": "3.15.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@types/three": "0.187.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,20 +21,22 @@ import (
 )
 
 type appConfig struct {
-	DB         store
-	Web        *os.Root
-	Preview    bool
-	Token      string
-	ProxyCIDRs []netip.Prefix
-	Logger     *slog.Logger
-	Clock      func() time.Time
+	DB               store
+	Web              *os.Root
+	Preview          bool
+	InsecureLoopback bool
+	Token            string
+	ProxyCIDRs       []netip.Prefix
+	Logger           *slog.Logger
+	Clock            func() time.Time
 }
 
 type app struct {
 	appConfig
-	api         *http.ServeMux
-	leads, auth limiter
-	mediaSlots  chan struct{}
+	api                   *http.ServeMux
+	leads, auth, accounts limiter
+	passwordSlots         chan struct{}
+	mediaSlots            chan struct{}
 }
 
 type errorPayload struct {
@@ -45,7 +46,7 @@ type errorPayload struct {
 }
 
 func newApp(cfg appConfig) *app {
-	a := &app{appConfig: cfg, api: http.NewServeMux(), leads: limiter{perKey: 8, window: 10 * time.Minute}, auth: limiter{perKey: 15, window: 10 * time.Minute}}
+	a := &app{appConfig: cfg, api: http.NewServeMux(), leads: limiter{perKey: 8, window: 10 * time.Minute}, auth: limiter{perKey: 15, window: 10 * time.Minute}, accounts: limiter{perKey: 12, window: 15 * time.Minute}, passwordSlots: make(chan struct{}, 4)}
 	if a.Clock == nil {
 		a.Clock = time.Now
 	}
@@ -56,11 +57,13 @@ func newApp(cfg appConfig) *app {
 	a.api.HandleFunc("/tours", method("GET", a.publicTours))
 	a.api.HandleFunc("/tours/{slug}", method("GET", a.publicTour))
 	a.api.HandleFunc("/leads", method("POST", a.createLead))
-	a.api.HandleFunc("/admin/tours", a.admin(methods(map[string]http.HandlerFunc{"GET": a.adminTours, "POST": a.saveTour})))
-	a.api.HandleFunc("/admin/tours/{slug}", a.admin(methods(map[string]http.HandlerFunc{"GET": a.adminTour, "PUT": a.saveTour, "DELETE": a.deleteTour})))
-	a.api.HandleFunc("/admin/leads", a.admin(method("GET", a.adminLeads)))
-	a.api.HandleFunc("/admin/leads/{id}", a.admin(method("PATCH", a.updateLeadStatus)))
+	a.api.HandleFunc("/admin/tours", a.admin("editorial", methods(map[string]http.HandlerFunc{"GET": a.adminTours, "POST": a.saveTour})))
+	a.api.HandleFunc("/admin/tours/{slug}", a.admin("editorial", methods(map[string]http.HandlerFunc{"GET": a.adminTour, "PUT": a.saveTour, "DELETE": a.deleteTour})))
+	a.api.HandleFunc("/admin/leads", a.admin("leads", method("GET", a.adminLeads)))
+	a.api.HandleFunc("/admin/leads/{id}", a.admin("leads", method("PATCH", a.updateLeadStatus)))
 	a.mediaSlots = make(chan struct{}, 2)
+	a.authRoutes()
+	a.siteSettingsRoutes()
 	a.editorialRoutes()
 	a.api.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeErr(w, 404, "not_found", "Адрес API не найден.", nil)
@@ -307,31 +310,6 @@ func (a *app) createLead(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 201, map[string]int64{"id": id})
 }
-func (a *app) admin(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if a.Token == "" {
-			unavailable(w)
-			return
-		}
-		value, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || subtle.ConstantTimeCompare([]byte(value), []byte(a.Token)) != 1 {
-			if limited(w, r, &a.auth, a) {
-				return
-			}
-			w.Header().Set("WWW-Authenticate", `Bearer realm="Asman Travel CMS"`)
-			writeErr(w, 401, "authentication_required", "Введите ключ администратора.", nil)
-			return
-		}
-		if a.DB == nil {
-			unavailable(w)
-			return
-		}
-		if r.Method != "GET" && r.Method != "HEAD" && !checkOrigin(w, r) {
-			return
-		}
-		next(w, r)
-	}
-}
 func (a *app) adminTours(w http.ResponseWriter, r *http.Request) {
 	v, err := a.DB.AdminTours(r.Context())
 	if err != nil {
@@ -475,17 +453,55 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		name = "index.html"
 	}
 	if a.Web != nil {
+		locale404 := ""
+		for _, locale := range []string{"kg/", "en/"} {
+			if strings.HasPrefix(name, locale) {
+				locale404 = locale + "404/index.html"
+				break
+			}
+		}
+		if locale404 != "" && (name == locale404 || name == strings.TrimSuffix(locale404, "/index.html")) && a.serveFile(w, r, locale404, 404) {
+			return
+		}
+		if name == "404.html" && a.serveFile(w, r, name, 404) {
+			return
+		}
 		if a.serveFile(w, r, name, 200) {
 			return
 		}
 		if a.serveFile(w, r, path.Join(name, "index.html"), 200) {
 			return
 		}
-		if slug, ok := strings.CutPrefix(name, "tours/"); ok && validSlug(slug) && a.DB != nil {
-			if _, err := a.DB.PublicTour(r.Context(), slug); err == nil && a.serveFile(w, r, "tour/index.html", 200) {
+		if a.DB != nil {
+			for _, locale := range []string{"", "kg/", "en/"} {
+				if slug, ok := strings.CutPrefix(name, locale+"tours/"); ok && validSlug(slug) {
+					if _, err := a.DB.PublicTour(r.Context(), slug); err == nil && a.serveFile(w, r, locale+"tour/index.html", 200) {
+						return
+					}
+					break
+				}
+			}
+		}
+		if locale404 != "" && a.serveFile(w, r, locale404, 404) {
+			return
+		}
+		if ed, ok := a.DB.(editorialStore); ok {
+			for prefix, lang := range map[string]string{"": "ru", "kg/": "ky", "en/": "en"} {
+				if slug, ok := strings.CutPrefix(name, prefix+"journal/"); ok && validSlug(slug) {
+					row, err := ed.GetEditorial(r.Context(), "articles", slug, true)
+					if err == nil && editorialForLang(row, lang).ContentLanguage == lang && a.serveFile(w, r, prefix+"journal/story/index.html", 200) {
+						return
+					}
+					break
+				}
+			}
+		}
+		for _, prefix := range []string{"kg/", "en/"} {
+			if strings.HasPrefix(name, prefix) && a.serveFile(w, r, prefix+"404/index.html", 404) {
 				return
 			}
 		}
+
 		if a.serveFile(w, r, "404.html", 404) {
 			return
 		}

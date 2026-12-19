@@ -82,6 +82,7 @@
         <p id="admin-content-message" class="admin-message" role="status"></p>
         <div class="admin-actions">
           <button id="admin-content-save" class="admin-button" type="submit">Сохранить черновик</button>
+          <button id="admin-preview-content" class="admin-button admin-button--quiet" type="button">Предпросмотр</button>
           <button id="admin-content-publish" class="admin-button admin-button--outline" type="submit">Опубликовать материал</button>
           <button id="admin-content-unpublish" class="admin-button admin-button--outline" type="button" hidden>Снять с публикации</button>
           <button id="admin-content-delete" class="admin-button admin-button--danger" type="button" hidden>Удалить материал</button>
@@ -111,3 +112,16 @@
   <div id="admin-media-list" class="admin-media-grid" role="group" aria-label="Загруженные фото"></div>
   <p id="admin-media-empty" class="admin-muted"></p>
 </section>
+
+
+<dialog id="admin-content-preview" class="admin-dialog admin-preview" aria-labelledby="admin-content-preview-title">
+  <p class="admin-eyebrow">Предпросмотр · не опубликован</p>
+  <h2 id="admin-content-preview-title"></h2>
+  <div id="admin-content-preview-copy">
+    <p id="admin-content-preview-summary" class="admin-preview-text"></p>
+    <p id="admin-content-preview-body" class="admin-preview-text"></p>
+  </div>
+  <form method="dialog" class="admin-actions">
+    <button class="admin-button admin-button--outline" autofocus>Закрыть предпросмотр</button>
+  </form>
+</dialog>

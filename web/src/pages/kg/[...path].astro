@@ -1,0 +1,9 @@
+---
+import LocalizedPage from '../../components/LocalizedPage.astro';
+import {localizedStaticPaths, type LocalizedPageSpec} from '../../i18n/localized-pages';
+declare const __ASMAN_PUBLIC_LOCALES__: boolean;
+export function getStaticPaths() { return __ASMAN_PUBLIC_LOCALES__ ? localizedStaticPaths() : []; }
+interface Props { spec: LocalizedPageSpec }
+const {spec} = Astro.props;
+---
+<LocalizedPage locale="ky" {spec} />

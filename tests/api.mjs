@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { checks, finish, jsonRequest, verify } from './qa-lib.mjs';
+import { checks, finish, jsonRequest, operatorSession, verify } from './qa-lib.mjs';
 
-const token = process.env.QA_ADMIN_TOKEN || '';
 const database = process.env.QA_DISPOSABLE_DB === '1';
-assert.ok(!database || token.length >= 32, 'A test-only QA_ADMIN_TOKEN is required for disposable DB tests');
 const smokeMode = database ? 'database' : 'no-database';
 
 const trace = randomUUID().slice(0, 8);
@@ -43,7 +41,7 @@ const sample = {
   expiresAt: t.split('.')[0] + 'Z',
   source: '',
 };
-const admin = { token };
+let admin;
 const tours = '/api/admin/tours';
 let created = false;
 let allowMutations = false;
@@ -85,15 +83,66 @@ if (!database) {
   });
 } else {
   await verify('Пустые админ-таблицы одноразовой БД', async () => {
+    admin = await operatorSession();
     const [a,l] = await Promise.all([jsonRequest(tours, admin), jsonRequest('/api/admin/leads', admin)]);
     assert.equal(a.status, 200);
     assert.equal(l.status, 200);
     assert.deepEqual(a.data.tours, []);
     assert.deepEqual(l.data.leads, []);
-    assert.equal((await jsonRequest('/api/admin/leads', { token: 'qa-incorrect-credential' })).status, 401);
+    assert.equal((await jsonRequest('/api/admin/leads', { headers: { authorization: 'Bearer test-disabled' } })).status, 401);
     allowMutations = true;
   });
   if (allowMutations) {
+    await verify('CMS хранит переводы отдельно; черновик перевода не выдаётся как опубликованный', async () => {
+      const endpoint = '/api/v1/admin/content/articles';
+      const id = 'qa-article-api-' + trace;
+      const stable = {
+        slug: id, title: 'Изолированная проверка статьи', body: 'Не реальные данные агентства.',
+        source: 'QA: локальная проверка', published: true,
+        translations: {
+          ky: { title: 'Локалдык текшерүү', body: 'Бул сыноо гана.', published: true },
+          en: { title: 'Unpublished synthetic draft', body: 'Local test only.', published: false },
+        },
+      };
+      const createdArticle = await jsonRequest(endpoint, { ...admin, method: 'POST', body: stable });
+      assert.equal(createdArticle.status, 201);
+      const path = '/api/v1/articles/' + id;
+      try {
+        const ky = await jsonRequest(path + '?lang=ky');
+        assert.equal(ky.status, 200);
+        assert.equal(ky.data.item?.title, stable.translations.ky.title);
+        assert.equal(ky.data.item?.contentLanguage, 'ky');
+        assert.ok(!Object.hasOwn(ky.data.item, 'translations'), 'Public API must not reveal any unpublished translation');
+        const en = await jsonRequest(path + '?lang=en');
+        assert.ok([200, 404].includes(en.status));
+        assert.notEqual(en.data?.item?.title, stable.translations.en.title);
+        if (en.status === 200) assert.notEqual(en.data.item?.contentLanguage, 'en');
+      } finally {
+        assert.ok([200, 204].includes((await jsonRequest(endpoint + '/' + id, { ...admin, method: 'DELETE' })).status));
+      }
+    });
+    await verify('Настройки: скрытое объявление не утекает; опубликованный русский текст доступен', async () => {
+      const endpoint = '/api/v1/admin/settings';
+      const initial = await jsonRequest(endpoint, admin);
+      assert.equal(initial.status, 200);
+      const messages = { announcementRu: 'Синтетический анонс, не предложение компании' };
+      async function save(active) {
+        const changed = await jsonRequest(endpoint, { ...admin, method: 'PUT', body: { ...messages, announcementEnabled: active } });
+        assert.equal(changed.status, 200);
+      }
+      try {
+        await save(false);
+        const hidden = await jsonRequest('/api/v1/site-settings');
+        assert.equal(hidden.status, 200);
+        assert.equal(hidden.data.settings.announcementEnabled, false);
+        for (const k of Object.keys(messages)) assert.equal(hidden.data.settings[k], '');
+        await save(true);
+        const shown = await jsonRequest('/api/v1/site-settings');
+        assert.deepEqual(shown.data.settings, { ...messages, announcementEnabled: true });
+      } finally {
+        assert.equal((await jsonRequest(endpoint, { ...admin, method: 'PUT', body: initial.data.settings })).status, 200);
+      }
+    });
     try {
       await verify('CMS сохраняет черновик без публичного доступа', async () => {
         const r = await jsonRequest(tours, { ...admin, method: 'POST', body: sample });
@@ -121,6 +170,10 @@ if (!database) {
           const item = await jsonRequest(`/api/tours/${slug}`);
           assert.equal(item.status, 200);
           assert.equal(item.data.tour.slug, slug);
+          const metrics = await jsonRequest('/api/v1/admin/dashboard/editorial', admin);
+          assert.equal(metrics.status, 200);
+          assert.equal(metrics.data.counts.published, 1);
+          assert.equal(metrics.data.counts.hot, 1);
         });
         await verify('Заявка без согласия отклоняется с полевым сообщением', async () => {
           const invalid = await jsonRequest('/api/leads', { method: 'POST', body: { ...lead, consent: false } });

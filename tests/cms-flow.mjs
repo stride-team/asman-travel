@@ -2,12 +2,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
-import { base, finish, jsonRequest, url, verify } from './qa-lib.mjs';
+import { base, browserLogin, finish, jsonRequest, operatorSession, url, verify } from './qa-lib.mjs';
 
 assert.equal(process.env.QA_DISPOSABLE_DB, '1', 'Use an isolated disposable PostgreSQL database; media has no automatic deletion');
-const token = process.env.QA_ADMIN_TOKEN || '';
-assert.ok(token.length >= 32, 'Set the disposable test ADMIN_TOKEN');
-const admin = { token };
+const admin = await operatorSession();
 const collections = ['/api/admin/content/articles', '/api/admin/content/reviews', '/api/admin/media'];
 for (const path of collections) {
   const result = await jsonRequest(path, admin);
@@ -61,9 +59,7 @@ try {
     const response = await page.goto(url('/admin/'));
     assert.equal(response.status(), 200);
     assert.match(await page.locator('meta[name=robots]').getAttribute('content'), /noindex/);
-    await page.locator('#admin-token').fill(token);
-    await button('Войти').click();
-    await status('Кабинет открыт.');
+    await browserLogin(page);
     entered = true;
     await checkA11y();
   });
@@ -75,6 +71,8 @@ try {
       await page.locator('#admin-content-save').click();
       await status('Черновик материала сохранён.');
       assert.equal((await jsonRequest('/api/v1/articles/' + article)).status, 404);
+      const publicStory = '/journal/' + article + '/';
+      assert.equal((await fetch(url(publicStory))).status, 404);
       await page.locator('#admin-content-publish').click();
       await status('Материал опубликован.');
       const publicly = await jsonRequest('/api/v1/articles/' + article);
@@ -82,9 +80,15 @@ try {
       assert.equal(publicly.data.item.title, articleName);
       assert.ok(!Object.hasOwn(publicly.data.item, 'source'));
       assert.ok(!Object.hasOwn(publicly.data.item, 'permissionConfirmed'));
+      const publicPage = await ctx.newPage();
+      try {
+        assert.equal((await publicPage.goto(url(publicStory)))?.status(), 200);
+        await publicPage.getByRole('heading', { level: 1, name: articleName }).waitFor({ state: 'visible' });
+      } finally { await publicPage.close(); }
       await page.locator('#admin-content-unpublish').click();
       await status('Материал снят с публикации.');
       assert.equal((await jsonRequest('/api/v1/articles/' + article)).status, 404);
+      assert.equal((await fetch(url(publicStory))).status, 404);
       await checkA11y();
     });
     await verify('Отзывы: публикация требует разрешения, удаление подтверждается', async () => {
@@ -124,7 +128,7 @@ try {
       await button('Войти').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#admin-media-list').textContent(), '');
       assert.equal(await page.locator('#admin-content-list').textContent(), '');
-      assert.equal(await page.locator('#admin-token').inputValue(), '');
+      assert.equal(await page.locator('#admin-auth [name=password]').inputValue(), '');
       assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]), [0, 0, '']);
       assert.deepEqual(errors, []);
     });

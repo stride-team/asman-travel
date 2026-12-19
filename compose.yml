@@ -20,7 +20,9 @@ services:
         PREVIEW_MODE: ${PREVIEW_MODE:-true}
     environment:
       DATABASE_URL: postgresql://asman:${POSTGRES_PASSWORD}@db:5432/asman?sslmode=disable
-      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+      PREVIEW_MODE: ${PREVIEW_MODE:-true}
+      AUTH_INSECURE_LOOPBACK: ${AUTH_INSECURE_LOOPBACK:-true}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
     depends_on:
       db:
         condition: service_healthy

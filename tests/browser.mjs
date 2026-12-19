@@ -17,11 +17,13 @@ const widths = quick ? [320, 390, 768, 1024, 1440] : [320, 360, 375, 390, 430, 7
 const pages = [
   ['home', '/'], ['destinations', '/destinations/'], ['turkey', '/destinations/turkey/'],
   ['egypt', '/destinations/egypt/'], ['asia', '/destinations/asia/'], ['europe', '/destinations/europe/'],
-  ['tours', '/tours/'], ['hot', '/hot/'], ['find', '/find/'], ['services', '/services/'],
+  ['tours', '/tours/'], ['tour-empty', '/tour/'], ['hot', '/hot-tours/'], ['find', '/trip-planner/'],
+  ['favorites', '/favorites/'], ['services', '/services/'], ['service-hot', '/services/hot-tours/'],
+  ['service-selection', '/services/trip-selection/'],
   ['about', '/about/'], ['reviews', '/reviews/'], ['journal', '/journal/'],
   ['guide-budget', '/journal/budget/'], ['guide-dates', '/journal/dates/'], ['guide-packing', '/journal/packing/'],
+  ['guide-hotel', '/journal/hotel/'], ['guide-preparation', '/journal/preparation/'],
   ['contacts', '/contacts/'], ['privacy', '/privacy/'], ['admin', '/admin/'],
-  ['en', '/en/', 200, 'en'], ['kg', '/kg/', 200, 'ky'],
   ['404', '/not-found-asman-qa/', 404],
 ];
 const noVehicles = /\b(?:lorem ipsum|car rental|rent a car)\b|аренд[аыу]\s+(?:авто|машин)|каталог\s+(?:авто|машин)|трансфер(?:ы|ов|ами)?(?:\s|[,.!?:;]|$)/iu;
@@ -130,7 +132,7 @@ try {
             robots: document.querySelector('meta[name="robots"]')?.getAttribute('content'),
             body: main.innerText,
             hrefs: [...document.querySelectorAll('a[href]')].map(el => el.getAttribute('href')),
-            images: [...document.images].filter(img => img.loading !== 'lazy' && img.complete && img.naturalWidth === 0).map(img => img.currentSrc || img.src),
+            images: [...document.images].filter(img => img.loading !== 'lazy' && img.complete && img.naturalWidth === 0 && (img.currentSrc || img.src || !img.hidden)).map(img => img.currentSrc || img.src),
           };
         });
         assert.equal(meta.lang, language);
@@ -229,18 +231,17 @@ try {
       } finally { await ctx.close(); }
     });
 
-    await verify('Атлас переключает схему и ведёт на выбранное направление', async () => {
+    await verify('Глобус в режиме уменьшенного движения переключает карту и направление', async () => {
       const { page, ctx } = await pageContext({ viewport: mobile });
       try {
         await go(page, '/');
-        const button = page.locator('[data-atlas-button="egypt"]');
+        const button = page.locator('[data-globe-destination="egypt"]');
         await button.focus();
         await page.keyboard.press('Enter');
         assert.equal(await button.getAttribute('aria-pressed'), 'true');
-        assert.equal(await page.locator('[data-atlas-button="turkey"]').getAttribute('aria-pressed'), 'false');
-        assert.match(await page.locator('[data-atlas-description]').innerText(), /Египет/);
-        assert.equal(await page.locator('[data-atlas-link]').getAttribute('href'), '/destinations/egypt/');
-        assert.equal(await page.locator('[data-atlas-route].is-active').getAttribute('data-atlas-route'), 'egypt');
+        assert.equal(await page.locator('[data-globe-destination="turkey"]').getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('[data-globe-link]').getAttribute('href'), '/destinations/egypt/');
+        assert.equal(await page.locator('[data-asman-globe]').getAttribute('data-globe-mode'), 'map');
         const bodyMotion = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
         assert.equal(bodyMotion, 'auto', 'Reduced-motion mode must not force animated scrolling');
       } finally { await ctx.close(); }

@@ -11,7 +11,10 @@
     "screenshots": "node browser.mjs --screenshots",
     "test:api": "node api.mjs",
     "test:flow": "node flow.mjs",
-    "test:cms": "node cms-flow.mjs"
+    "test:cms": "node cms-flow.mjs",
+    "test:auth": "node auth.mjs",
+    "test:locales": "node locales.mjs",
+    "test:motion": "node motion.mjs"
   },
   "devDependencies": {
     "axe-core": "4.12.0",

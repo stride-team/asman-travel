@@ -1,0 +1,102 @@
+<section id="admin-dashboard" class="admin-panel" aria-labelledby="admin-dashboard-title" hidden>
+  <div class="admin-list-heading">
+    <div>
+      <p class="admin-eyebrow">Обзор кабинета</p>
+      <h2 id="admin-dashboard-title" tabindex="-1">Сводка</h2>
+      <p class="admin-muted">Текущие данные в разделах, доступных вашей роли.</p>
+    </div>
+    <button id="admin-refresh-dashboard" class="admin-button admin-button--quiet" type="button">Обновить</button>
+  </div>
+  <dl id="admin-dashboard-counts" class="admin-dashboard-counts" aria-live="polite"></dl>
+</section>
+
+<section id="admin-account" class="admin-panel" aria-labelledby="admin-account-title" hidden>
+  <p class="admin-eyebrow">Персональный доступ</p>
+  <h2 id="admin-account-title" tabindex="-1">Мой профиль</h2>
+  <p id="admin-account-identity" class="admin-muted"></p>
+  <form id="admin-password-form" class="admin-stack admin-account-form" method="post">
+    <fieldset class="admin-fields">
+      <legend>Сменить пароль</legend>
+      <div class="admin-form-grid">
+        <label class="admin-field admin-wide" for="admin-current-password">
+          <span>Текущий пароль</span>
+          <input id="admin-current-password" name="currentPassword" type="password" autocomplete="current-password" required maxlength="72" />
+        </label>
+        <label class="admin-field" for="admin-own-new-password">
+          <span>Новый пароль</span>
+          <input id="admin-own-new-password" name="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="72" />
+        </label>
+        <label class="admin-field" for="admin-password-repeat">
+          <span>Повторите новый пароль</span>
+          <input id="admin-password-repeat" name="repeatPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="72" />
+        </label>
+      </div>
+      <p class="admin-muted">Не менее 12 символов. После смены пароля другие сеансы будут закрыты.</p>
+    </fieldset>
+    <button class="admin-button" type="submit">Сменить пароль</button>
+    <p id="admin-password-message" class="admin-message" role="status"></p>
+  </form>
+</section>
+
+<section id="admin-users" class="admin-panel" aria-labelledby="admin-users-title" hidden>
+  <div class="admin-list-heading">
+    <div>
+      <p class="admin-eyebrow">Управление доступом</p>
+      <h2 id="admin-users-title" tabindex="-1">Сотрудники</h2>
+      <p class="admin-muted">Администратор управляет доступом, редактор работает с каталогом и материалами, менеджер обрабатывает заявки.</p>
+    </div>
+    <button id="admin-refresh-users" type="button" class="admin-button admin-button--quiet">Обновить</button>
+  </div>
+  <form id="admin-create-user" class="admin-stack admin-account-form" method="post">
+    <fieldset class="admin-fields">
+      <legend>Новая учётная запись</legend>
+      <div class="admin-form-grid">
+        <label class="admin-field" for="admin-new-username">
+          <span>Логин</span>
+          <input id="admin-new-username" name="username" required minlength="3" maxlength="40"
+            placeholder="manager" autocomplete="off" autocapitalize="none" spellcheck="false" />
+          <small>Латиница, цифры, точка, подчёркивание или дефис.</small>
+        </label>
+        <label class="admin-field" for="admin-new-role">
+          <span>Роль</span>
+          <select id="admin-new-role" name="role">
+            <option value="editor">Редактор</option>
+            <option value="manager">Менеджер</option>
+            <option value="admin">Администратор</option>
+          </select>
+        </label>
+        <label class="admin-field admin-wide" for="admin-new-password">
+          <span>Начальный пароль</span>
+          <input id="admin-new-password" name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password" />
+          <small>Не менее 12 символов. Передавайте только самому сотруднику по защищённому каналу.</small>
+        </label>
+      </div>
+    </fieldset>
+    <button type="submit" class="admin-button">Добавить сотрудника</button>
+  </form>
+  <p id="admin-users-message" class="admin-message" role="status"></p>
+  <div id="admin-user-list" class="admin-user-list" role="group" aria-label="Учётные записи сотрудников"></div>
+</section>
+
+<section id="admin-settings" class="admin-panel" aria-labelledby="admin-settings-title" hidden>
+  <p class="admin-eyebrow">Содержание сайта</p>
+  <h2 id="admin-settings-title" tabindex="-1">Настройки сайта</h2>
+  <p class="admin-muted">Короткое объявление появляется над меню сайта. Оно не заменяет условия бронирования или контактные данные.</p>
+  <form id="admin-settings-form" class="admin-stack admin-account-form" method="post">
+    <fieldset class="admin-fields">
+      <legend>Объявление для посетителей</legend>
+      <div class="admin-form-grid">
+        <label class="admin-field admin-check admin-wide" for="admin-announcement-enabled">
+          <input id="admin-announcement-enabled" name="announcementEnabled" type="checkbox" />
+          <span>Показывать объявление</span>
+        </label>
+        <label class="admin-field admin-wide" for="admin-announcement-ru">
+          <span>Текст объявления</span>
+          <textarea id="admin-announcement-ru" name="announcementRu" rows="2" maxlength="240" lang="ru"></textarea>
+        </label>
+      </div>
+    </fieldset>
+    <button class="admin-button" type="submit">Сохранить настройки</button>
+    <p id="admin-settings-message" class="admin-message" role="status"></p>
+  </form>
+</section>

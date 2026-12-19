@@ -105,13 +105,13 @@ func (p *pgStore) migrate(ctx context.Context) error {
 	return tx.Commit(ctx)
 }
 
-const tourCols = "slug,title,region,destination,summary,description,departure_city,to_char(departure_date,'YYYY-MM-DD'),nights,travelers_max,price_amount,price_currency,price_unit,meal_plan,hotel_stars,image,hot"
+const tourCols = "slug,title,region,destination,summary,description,departure_city,to_char(departure_date,'YYYY-MM-DD'),nights,travelers_max,price_amount,price_currency,price_unit,meal_plan,hotel_stars,image,hot,tour_details"
 const adminTourCols = tourCols + ",published,expires_at,source,id,updated_at"
 const activeTour = "published AND (departure_date IS NULL OR departure_date >= (now() AT TIME ZONE 'Asia/Bishkek')::date) AND (expires_at IS NULL OR expires_at>now())"
-const leadCols = "id,name,phone,region,budget,dates,travelers,consent,comment,tour_slug,status,created_at,updated_at"
+const leadCols = "id,name,phone,region,budget,dates,travelers,consent,comment,tour_slug,status,created_at,updated_at,departure_city,nights,adults,children,travel_style,currency"
 
 func tourTargets(v *Tour) []any {
-	return []any{&v.Slug, &v.Title, &v.Region, &v.Destination, &v.Summary, &v.Description, &v.DepartureCity, &v.DepartureDate, &v.Nights, &v.TravelersMax, &v.PriceAmount, &v.PriceCurrency, &v.PriceUnit, &v.MealPlan, &v.HotelStars, &v.Image, &v.Hot}
+	return []any{&v.Slug, &v.Title, &v.Region, &v.Destination, &v.Summary, &v.Description, &v.DepartureCity, &v.DepartureDate, &v.Nights, &v.TravelersMax, &v.PriceAmount, &v.PriceCurrency, &v.PriceUnit, &v.MealPlan, &v.HotelStars, &v.Image, &v.Hot, &v.Details}
 }
 
 type rowScanner interface{ Scan(...any) error }
@@ -126,7 +126,7 @@ func scanAdmin(v *AdminTour, r rowScanner) error {
 	return mapDBErr(err)
 }
 func scanLead(v *Lead, r rowScanner) error {
-	return mapDBErr(r.Scan(&v.ID, &v.Name, &v.Phone, &v.Region, &v.Budget, &v.Dates, &v.Travelers, &v.Consent, &v.Comment, &v.TourSlug, &v.Status, &v.CreatedAt, &v.UpdatedAt))
+	return mapDBErr(r.Scan(&v.ID, &v.Name, &v.Phone, &v.Region, &v.Budget, &v.Dates, &v.Travelers, &v.Consent, &v.Comment, &v.TourSlug, &v.Status, &v.CreatedAt, &v.UpdatedAt, &v.DepartureCity, &v.Nights, &v.Adults, &v.Children, &v.TravelStyle, &v.Currency))
 }
 func mapDBErr(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -143,7 +143,7 @@ func (p *pgStore) ListTours(ctx context.Context, f TourFilter) ([]Tour, int, err
 	const where = activeTour + `
 	  AND (@region='' OR region=@region)
 	  AND (@hot=false OR hot)
-	  AND (@q='' OR strpos(lower(concat_ws(' ',title,destination,summary,description)),lower(@q))>0)
+	  AND (@q='' OR strpos(lower(concat_ws(' ',title,destination,summary,description,tour_details->>'hotelName',tour_details->>'resort')),lower(@q))>0)
 	  AND (@city='' OR strpos(lower(departure_city),lower(@city))>0)
 	  AND (@dateFrom='' OR departure_date>=NULLIF(@dateFrom,'')::date)
 	  AND (@dateTo='' OR departure_date<=NULLIF(@dateTo,'')::date)
@@ -153,10 +153,12 @@ func (p *pgStore) ListTours(ctx context.Context, f TourFilter) ([]Tour, int, err
 	  AND (@maxNights=0 OR nights<=@maxNights)
 	  AND (@travelers=0 OR travelers_max>=@travelers)
 	  AND (@stars=0 OR hotel_stars=@stars)
-	  AND (@meal='' OR lower(meal_plan)=lower(@meal))`
+	  AND (@meal='' OR lower(meal_plan)=lower(@meal))
+      AND (@resort='' OR strpos(lower(tour_details->>'resort'),lower(@resort))>0)
+      AND (@style='' OR tour_details->>'travelStyle'=@style)`
 	args := pgx.NamedArgs{"region": f.Region, "hot": f.Hot, "q": f.Query, "city": f.City, "dateFrom": f.DateFrom, "dateTo": f.DateTo,
 		"currency": f.Currency, "maxPrice": f.MaxPrice, "minNights": f.MinNights, "maxNights": f.MaxNights,
-		"travelers": f.Travelers, "stars": f.Stars, "meal": f.MealPlan}
+		"travelers": f.Travelers, "stars": f.Stars, "meal": f.MealPlan, "resort": f.Resort, "style": f.TravelStyle}
 	order := map[string]string{
 		"date":       "departure_date ASC NULLS LAST,id DESC",
 		"price_asc":  "price_amount IS NULL,price_currency,price_amount ASC,id DESC",
@@ -228,10 +230,17 @@ func (p *pgStore) AdminTours(ctx context.Context) ([]AdminTour, error) {
 	return out, rows.Err()
 }
 func (p *pgStore) SaveTour(ctx context.Context, oldSlug string, in TourInput) (v AdminTour, err error) {
-	const fields = "slug,title,region,destination,summary,description,departure_city,departure_date,nights,travelers_max,price_amount,price_currency,price_unit,meal_plan,hotel_stars,image,hot,published,expires_at,source"
-	const values = "$1,$2,$3,$4,$5,$6,$7,$8::text::date,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::text::timestamptz,$20"
+	const fields = "slug,title,region,destination,summary,description,departure_city,departure_date,nights,travelers_max,price_amount,price_currency,price_unit,meal_plan,hotel_stars,image,hot,published,expires_at,source,tour_details"
+	const values = "$1,$2,$3,$4,$5,$6,$7,$8::text::date,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::text::timestamptz,$20,"
+	var details json.RawMessage
+	if in.Details != nil {
+		details, err = json.Marshal(in.Details)
+		if err != nil {
+			return
+		}
+	}
 	args := []any{in.Slug, in.Title, in.Region, in.Destination, in.Summary, in.Description, in.DepartureCity, in.DepartureDate,
-		in.Nights, in.TravelersMax, in.PriceAmount, in.PriceCurrency, in.PriceUnit, in.MealPlan, in.HotelStars, in.Image, in.Hot, in.Published, in.ExpiresAt, in.Source}
+		in.Nights, in.TravelersMax, in.PriceAmount, in.PriceCurrency, in.PriceUnit, in.MealPlan, in.HotelStars, in.Image, in.Hot, in.Published, in.ExpiresAt, in.Source, details}
 	tx, err := p.pool.Begin(ctx)
 	if err != nil {
 		return v, err
@@ -239,7 +248,7 @@ func (p *pgStore) SaveTour(ctx context.Context, oldSlug string, in TourInput) (v
 	defer tx.Rollback(context.Background())
 	action := "create"
 	if oldSlug == "" {
-		err = scanAdmin(&v, tx.QueryRow(ctx, "INSERT INTO tours("+fields+") VALUES("+values+") RETURNING "+adminTourCols, args...))
+		err = scanAdmin(&v, tx.QueryRow(ctx, "INSERT INTO tours("+fields+") VALUES("+values+"COALESCE($21::jsonb,'{}'::jsonb)) RETURNING "+adminTourCols, args...))
 	} else {
 		var published bool
 		err = mapDBErr(tx.QueryRow(ctx, "SELECT published FROM tours WHERE slug=$1 FOR UPDATE", oldSlug).Scan(&published))
@@ -255,7 +264,7 @@ func (p *pgStore) SaveTour(ctx context.Context, oldSlug string, in TourInput) (v
 			}
 		}
 		args = append(args, oldSlug)
-		err = scanAdmin(&v, tx.QueryRow(ctx, "UPDATE tours SET ("+fields+")=("+values+"),updated_at=now() WHERE slug=$21 RETURNING "+adminTourCols, args...))
+		err = scanAdmin(&v, tx.QueryRow(ctx, "UPDATE tours SET ("+fields+")=("+values+"COALESCE($21::jsonb,tour_details)),updated_at=now() WHERE slug=$22 RETURNING "+adminTourCols, args...))
 	}
 	if err != nil {
 		return v, err
@@ -285,7 +294,7 @@ func writeAudit(ctx context.Context, tx pgx.Tx, resource, key, action string, de
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, "INSERT INTO audit_logs(resource,record_key,action,details) VALUES($1,$2,$3,$4)", resource, key, action, b)
+	_, err = tx.Exec(ctx, "INSERT INTO audit_logs(resource,record_key,action,details,actor_user_id) VALUES($1,$2,$3,$4,$5)", resource, key, action, b, staffActor(ctx))
 	return err
 }
 func (p *pgStore) CreateLead(ctx context.Context, v LeadInput) (int64, error) {
@@ -303,9 +312,9 @@ func (p *pgStore) CreateLead(ctx context.Context, v LeadInput) (int64, error) {
 		tourID = &positive
 	}
 	var id int64
-	if err = tx.QueryRow(ctx, `INSERT INTO leads(name,phone,region,budget,dates,travelers,consent,comment,tour_id,tour_slug)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-		v.Name, v.Phone, v.Region, v.Budget, v.Dates, v.Travelers, v.Consent, v.Comment, tourID, v.TourSlug).Scan(&id); err != nil {
+	if err = tx.QueryRow(ctx, `INSERT INTO leads(name,phone,region,budget,dates,travelers,consent,comment,tour_id,tour_slug,departure_city,nights,adults,children,travel_style,currency)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+		v.Name, v.Phone, v.Region, v.Budget, v.Dates, v.Travelers, v.Consent, v.Comment, tourID, v.TourSlug, v.DepartureCity, v.Nights, v.Adults, v.Children, v.TravelStyle, v.Currency).Scan(&id); err != nil {
 		return 0, err
 	}
 	if _, err = tx.Exec(ctx, "INSERT INTO lead_status_history(lead_id,new_status) VALUES($1,'new')", id); err != nil {

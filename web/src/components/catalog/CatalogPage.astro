@@ -1,95 +1,131 @@
 ---
 import '../../styles/travel-catalog.css';
-interface Props { hot?: boolean; }
-const { hot = false } = Astro.props;
+import { localeFromPath, withLocale, type Locale } from '../../i18n/routes';
+import { funnelCopy, STYLE_KEYS } from '../../i18n/funnel/copy';
+interface Props { hot?: boolean; favorites?: boolean; locale?: Locale; }
+const { hot = false, favorites = false, locale = localeFromPath(Astro.url.pathname) } = Astro.props;
+const {copy:t, regions} = funnelCopy(locale);
+const href = withLocale(locale);
+const title = favorites ? t.favorites : hot ? t.hot : t.catalogHead;
 ---
-<div class="at-content at-catalog" data-travel-catalog data-hot={String(hot)}>
-  <div class="at-shell at-crumbs"><a href="/">Главная</a><span aria-hidden="true">/</span>{hot ? 'Горящие туры' : 'Каталог туров'}</div>
+<div class="at-content at-catalog" data-travel-catalog data-hot={String(hot)} data-favorites={String(favorites)} data-locale={locale}>
+  <div class="at-shell at-crumbs"><a href={href('/')}>{t.home}</a><span aria-hidden="true">/</span>{favorites ? t.favorites : hot ? t.hot : t.catalog}</div>
   <section class:list={['at-catalog-head', hot && 'at-catalog-head--hot']} aria-labelledby="at-catalog-heading">
     <div class="at-shell at-head-grid">
       <div class="at-head-copy">
-        <p class="at-kicker"><span>01</span> {hot ? 'Предложения с ближайшими датами' : 'Каталог путешествий'}</p>
-        <h1 id="at-catalog-heading">{hot ? 'Горящие туры' : 'Туры по миру'}<span aria-hidden="true">.</span></h1>
-        <p>{hot ? 'Смотрите выделенные агентством предложения. В каталоге только опубликованные варианты, срок которых ещё не истёк.' : 'От Средиземного моря до берегов Азии. Уточните направление, дату и бюджет или поручите подбор менеджеру.'}</p>
-        <nav class="at-catalog-nav" aria-label="Разделы каталога">
-          <a href="/tours/" aria-current={hot ? undefined : 'page'}>Все туры</a>
-          <a href="/hot/" aria-current={hot ? 'page' : undefined}>Горящие</a>
+        <p class="at-kicker"><span>01</span> {favorites ? t.favoritesKicker : hot ? t.hotKicker : t.catalogKicker}</p>
+        <h1 id="at-catalog-heading">{title}<span aria-hidden="true">.</span></h1>
+        <p>{favorites ? t.favoritesIntro : hot ? t.hotIntro : t.catalogIntro}</p>
+        <nav class="at-catalog-nav" aria-label={t.sections}>
+          <a href={href('/tours/')} aria-current={hot || favorites ? undefined : 'page'}>{t.allTours}</a>
+          <a href={href('/hot-tours/')} aria-current={hot ? 'page' : undefined}>{t.hotNav}</a>
+          <a href={href('/favorites/')} aria-current={favorites ? 'page' : undefined}>{t.favorites}</a>
         </nav>
       </div>
       <figure class="at-head-visual">
         <img src={hot ? '/media/egypt.webp' : '/media/asia.webp'} width="768" height="520" alt="" fetchpriority="high" decoding="async" />
-        <figcaption>{hot ? 'Египет' : 'Азия'} <span>Иллюстрация направления</span></figcaption>
+        <figcaption>{hot ? regions.egypt : regions.asia} <span>{t.illustration}</span></figcaption>
       </figure>
     </div>
   </section>
   <section class="at-shell at-catalog-results" aria-labelledby="at-results-title">
     <form class="at-filters" data-filters hidden novalidate>
       <div class="at-filters-grid">
-        <label>Направление
+        <label>{t.direction}
           <select name="region">
-            <option value="">Все направления</option>
-            <option value="turkey">Турция</option>
-            <option value="egypt">Египет</option>
-            <option value="asia">Азия</option>
-            <option value="europe">Европа</option>
+            <option value="">{t.anyDirection}</option>
+            {Object.entries(regions).map(([key, label]) => <option value={key}>{label}</option>)}
           </select>
         </label>
-        <label>Вылет от
-          <input type="date" name="departure" />
+        <label>{t.fromDate}
+          <input type="date" name="departure" min="2000-01-01" max="2200-12-31" />
         </label>
-        <label>Туристы
-          <input type="number" name="travelers" min="1" max="30" step="1" inputmode="numeric" placeholder="Любое количество" />
+        <label>{t.party}
+          <input type="number" name="travelers" min="1" max="30" step="1" inputmode="numeric" placeholder={t.anyParty} />
         </label>
-        <label>Цена до, сом
-          <input type="number" name="budget" min="1" max="999999999" step="1" inputmode="numeric" placeholder="Любая цена" />
+        <label>{t.maxPrice}
+          <input type="number" name="budget" min="1" max="100000000" step="1" inputmode="numeric" placeholder={t.anyPrice} />
         </label>
-        <button type="submit" class="at-btn at-btn--dark">Применить</button>
+        <button type="submit" class="at-btn at-btn--dark">{t.apply}</button>
       </div>
-      <p class="at-filter-hint">Фильтр по цене показывает только предложения с опубликованной ценой в сомах.</p>
+      <details class="at-filters-more" data-advanced-filters>
+        <summary>{t.filters}</summary>
+        <div class="at-filters-extra">
+          <label>{t.search}<input name="query" type="search" maxlength="120" /></label>
+          <label>{t.resort}<input name="resort" type="search" maxlength="120" /></label>
+          <label>{t.departureCity}<input name="city" type="search" maxlength="100" /></label>
+          <label>{t.toDate}<input type="date" name="until" min="2000-01-01" max="2200-12-31" /></label>
+          <label>{t.nightsMin}<input type="number" min="1" max="365" step="1" inputmode="numeric" name="nightsMin" /></label>
+          <label>{t.nightsMax}<input type="number" min="1" max="365" step="1" inputmode="numeric" name="nightsMax" /></label>
+          <label>{t.currency}<select name="currency"><option value="">{t.any}</option><option value="KGS">KGS</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
+          <label>{t.hotelCategory}<select name="stars"><option value="">{t.any}</option>{[1,2,3,4,5].map(n => <option value={n}>{n} ★</option>)}</select></label>
+          <label>{t.meal}<input name="meal" maxlength="80" type="search" placeholder={t.mealExample} /></label>
+          <label>{t.tripStyle}<select name="style"><option value="">{t.any}</option>{STYLE_KEYS.map(style => <option value={style}>{t[style]}</option>)}</select></label>
+          {!hot && <label class="at-filter-check"><input type="checkbox" name="hotOnly" value="true" />{t.hotOnly}</label>}
+        </div>
+      </details>
+      <div class="at-filters-foot">
+        <p class="at-filter-hint">{t.priceHint}</p>
+        <button class="at-btn at-btn--outline" type="button" data-reset-filters hidden>{t.reset}</button>
+      </div>
       <p class="at-form-message" data-filter-error role="alert" hidden></p>
     </form>
     <div class="at-results-head">
       <div>
-        <p class="at-kicker"><span>02</span> {hot ? 'Места и даты' : 'Выбирайте путешествие'}</p>
-        <h2 id="at-results-title">{hot ? 'Туры в подборке' : 'Предложения'}</h2>
+        <p class="at-kicker"><span>02</span> {hot ? t.placeDates : t.pickTravel}</p>
+        <h2 id="at-results-title" tabindex="-1">{favorites ? t.favorites : hot ? t.hotOffers : t.offers}</h2>
       </div>
       <div class="at-results-tools" data-results-tools hidden>
-        <button type="button" class="at-save at-save--all" data-favorites-toggle aria-pressed="false">Избранное <span data-favorites-count aria-hidden="true">0</span></button>
-        <label class="at-sort">Сначала
+        <button type="button" class="at-save at-save--all" data-favorites-toggle aria-pressed={favorites}>{t.favorites} <span data-favorites-count aria-hidden="true">0</span></button>
+        <label class="at-sort">{t.sort}
           <select name="sort" data-sort>
-            <option value="soonest">Ближайшие вылеты</option>
-            <option value="price">По цене в каждой валюте</option>
+            <option value="soonest">{t.soonest}</option>
+            <option value="latest">{t.latest}</option>
+            <option value="price">{t.priceLow}</option>
+            <option value="price-desc">{t.priceHigh}</option>
           </select>
         </label>
       </div>
     </div>
     <p class="at-results-count" data-results-count role="status" aria-atomic="true" hidden></p>
-    <noscript><p class="at-noscript">Для загрузки актуальных предложений нужен JavaScript. <a href="/contacts/">Свяжитесь с Asman Travel</a>, чтобы узнать варианты.</p></noscript>
+    <noscript><p class="at-noscript">{t.catalogJs} <a href={href('/contacts/')}>{t.contact}</a>.</p></noscript>
     <div class="at-state" data-catalog-state hidden>
-      <p class="at-kicker" data-state-kicker aria-hidden="true">ASMAN TRAVEL &nbsp;/&nbsp; КАТАЛОГ</p>
+      <p class="at-kicker" aria-hidden="true">ASMAN TRAVEL &nbsp;/&nbsp; {t.catalog}</p>
       <h3 data-state-title></h3>
       <p data-state-text></p>
       <div class="at-actions">
-        <a class="at-btn at-btn--dark" href="/find/" data-empty-request>Подобрать тур <span aria-hidden="true">→</span></a>
-        <button class="at-btn at-btn--outline" type="button" data-clear hidden>Сбросить фильтры</button>
-        <button class="at-btn at-btn--outline" type="button" data-retry hidden>Повторить загрузку</button>
+        <a class="at-btn at-btn--dark" href={href('/trip-planner/')} data-empty-request>{t.request} <span aria-hidden="true">→</span></a>
+        <button class="at-btn at-btn--outline" type="button" data-clear hidden>{t.reset}</button>
+        <button class="at-btn at-btn--outline" type="button" data-retry hidden>{t.retry}</button>
       </div>
     </div>
     <div class="at-tour-grid" data-tour-list></div>
     <div class="at-more">
       <p class="at-form-message" data-more-error role="alert" hidden></p>
-      <button class="at-btn at-btn--outline" type="button" data-load-more hidden>Показать ещё</button>
+      <button class="at-btn at-btn--outline" type="button" data-load-more hidden>{t.more}</button>
     </div>
   </section>
   <section class="at-shell at-next">
     <div>
-      <p class="at-kicker"><span>03</span> Маршрут начинается с идеи</p>
-      <h2>Не уверены, куда?</h2>
-      <p>Расскажите о вашем отдыхе, а направление выберем вместе.</p>
+      <p class="at-kicker"><span>03</span> {t.idea}</p>
+      <h2>{t.uncertain}</h2>
+      <p>{t.tell}</p>
     </div>
-    <a class="at-btn at-btn--dark" href="/find/">Оставить заявку <span aria-hidden="true">→</span></a>
+    <a class="at-btn at-btn--dark" href={href('/trip-planner/')}>{t.sendRequest} <span aria-hidden="true">→</span></a>
   </section>
 </div>
+<style>
+  .at-filters-more { margin-block-start: .9rem; }
+  .at-filters-more summary { width: fit-content; padding: .6rem 0; color: var(--at-blue); font-weight: 700; cursor: pointer; }
+  .at-filters-more summary:focus-visible { outline: 2px solid var(--at-blue); outline-offset: 3px; }
+  .at-filters-foot { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.3rem 1rem; }
+  .at-filters-foot p { margin:.6rem 0; }
+  .at-filter-check { display:flex; flex-direction:row; align-items:center; min-height:2.875rem; }
+  .at-filter-check input { width:1.2rem; height:1.2rem; }
+  .at-filters-extra { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .75rem; }
+  @media (max-width: 850px) { .at-filters-extra { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (max-width: 380px) { .at-filters-extra { grid-template-columns: 1fr; } }
+</style>
 <script>
   import { mountCatalog } from '../../scripts/travel-catalog';
   const boot = () => document.querySelectorAll<HTMLElement>('[data-travel-catalog]').forEach(mountCatalog);

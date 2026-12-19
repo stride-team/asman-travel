@@ -1,0 +1,27 @@
+---
+import AsmanEditorial from '../../components/editorial/AsmanEditorial.astro';
+import AsmanBreadcrumb from '../../components/editorial/AsmanBreadcrumb.astro';
+import AsmanPrompt from '../../components/editorial/AsmanPrompt.astro';
+import AsmanArrow from '../../components/editorial/AsmanArrow.astro';
+import {serviceEntries} from '../../data/asman-services';
+type Service = (typeof serviceEntries)[number];
+interface Props { service:Service }
+export function getStaticPaths(){return serviceEntries.map(service=>({params:{service:service.slug},props:{service}}));}
+const {service}=Astro.props;
+---
+<AsmanEditorial title={service.title} description={service.summary} image={`/media/${service.photo}.webp`}>
+  <AsmanBreadcrumb current={service.title} trail={[{label:'Услуги', href:'/services/'}]} />
+  <header class="service-detail-head shell"><div><p class="ed-label">{service.cue}</p><h1>{service.title}</h1><p class="ed-deck">{service.summary}</p><a class="ed-action" href={service.href}>{service.cta} <AsmanArrow /></a></div>
+    <figure><img src={`/media/${service.photo}.webp`} width="760" height="504" alt="" fetchpriority="high" /><figcaption>Иллюстрация направления</figcaption></figure>
+  </header>
+  <section class="service-detail-steps shell" aria-label="Как это работает"><h2>Как это работает</h2><ol>{service.points.map(([heading,description])=><li><h3>{heading}</h3><p>{description}</p></li>)}</ol></section>
+  <AsmanPrompt title="Начнём с твоих планов?" description="Укажи даты, бюджет и то, каким хочется видеть отдых." />
+</AsmanEditorial>
+<style>
+.service-detail-head{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.1rem,5vw,5rem);align-items:center;padding-block:clamp(2rem,7vw,7rem)}
+.service-detail-head h1{font:780 clamp(2.7rem,6.3vw,7rem)/.88 var(--display);letter-spacing:-.073em;margin:.2em 0;overflow-wrap:anywhere}
+.service-detail-head figure{margin:0}.service-detail-head img{width:100%;object-fit:cover;aspect-ratio:4/3}.service-detail-head figcaption{font-size:.8rem;color:var(--muted);margin-top:.65rem}
+.service-detail-head .ed-action{margin-top:1.1rem;width:fit-content}.service-detail-head svg{width:1rem}
+.service-detail-steps{padding-bottom:clamp(3rem,7vw,8rem)}.service-detail-steps h2{font-size:clamp(1.9rem,4vw,3.5rem);letter-spacing:-.055em}.service-detail-steps ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;padding:0;list-style:none}.service-detail-steps li{border-top:1px solid #9bafbc;padding:.75rem 0}.service-detail-steps h3{font-weight:800;letter-spacing:-.025em}.service-detail-steps p{color:var(--muted);line-height:1.65}
+@media(max-width:720px){.service-detail-head,.service-detail-steps ol{grid-template-columns:1fr}}
+</style>

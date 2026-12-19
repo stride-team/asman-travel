@@ -1,6 +1,10 @@
 ---
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/golos-text';
+import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+import SiteAnnouncement from '../components/SiteAnnouncement.astro';
+import { canonicalPagePath, isLocalizedPage, localeFromPath, localeInfo, locales, withLocale, type Locale } from '../i18n/routes';
+import { shellText } from '../i18n/shell';
 import '../styles/global.css';
 
 interface Props {
@@ -8,35 +12,58 @@ interface Props {
   description?: string;
   image?: string;
   noindex?: boolean;
+  locale?: Locale;
 }
 
+declare const __ASMAN_PUBLIC_LOCALES__: boolean;
+const translatedSite = __ASMAN_PUBLIC_LOCALES__;
+const locale = translatedSite ? (Astro.props.locale ?? localeFromPath(Astro.url.pathname)) : 'ru';
+const copy = shellText[locale];
+const link = withLocale(locale);
+const home = link('/');
 const {
-  title = 'Asman Travel | Подбор туров · Кыргызстан',
-  description = 'Asman Travel поможет подобрать путешествие под твой бюджет. Турция, Египет, Азия и Европа.',
+  title = copy.title,
+  description = copy.description,
   image = '/media/hero.webp',
   noindex = false,
 } = Astro.props;
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
-const locales = [ ['ru', '/'], ['ky', '/kg/'], ['en', '/en/'], ['x-default', '/'] ] as const;
+const path = canonicalPagePath(Astro.url.pathname);
+const canonical = Astro.site && !noindex ? new URL(link(path), Astro.site) : undefined;
+const hasAlternates = translatedSite && isLocalizedPage(path);
+const hasLanguageRoute = hasAlternates || path === '/journal/story/';
+const languageLinks = locales.map((target) => ({
+  target, name: localeInfo[target].native,
+  href: withLocale(target)(hasLanguageRoute ? path : '/'),
+}));
 declare const __ASMAN_PREVIEW__: boolean;
 const preview = __ASMAN_PREVIEW__;
 const socialImage = Astro.site ? new URL(image, Astro.site) : image;
 const nav = [
-  { href: '/destinations/', text: 'Направления' },
-  { href: '/tours/', text: 'Туры' },
-  { href: '/services/', text: 'Услуги' },
-  { href: '/about/', text: 'О нас' },
-  { href: '/contacts/', text: 'Контакты' },
+  { href: '/destinations/', text: copy.destinations },
+  { href: '/tours/', text: copy.tours },
+  { href: '/hot-tours/', text: copy.hot },
+  { href: '/favorites/', text: ({ru:'Избранное',ky:'Сакталгандар',en:'Favourites'})[locale] },
+  { href: '/services/', text: copy.services },
+  { href: '/about/', text: copy.about },
+  { href: '/contacts/', text: copy.contacts },
 ];
 const social = [
   { href: 'https://www.instagram.com/asmantravel_jld/', text: 'Instagram' },
-  { href: 'https://2gis.kg/bishkek/gallery/firm/70000001096954919?immersive=on', text: '2ГИС' },
+  { href: 'https://2gis.kg/bishkek/gallery/firm/70000001096954919?immersive=on', text: copy.map },
 ];
-const isCurrent = (href: string) => path === href.slice(0, -1) ? 'page' : path.startsWith(href) ? 'true' : undefined;
+const organization = Astro.site && !noindex && !preview ? JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': new URL('/#organization', Astro.site).href,
+  name: 'Asman Travel',
+  url: new URL('/', Astro.site).href,
+  logo: new URL('/media/logo.png', Astro.site).href,
+  sameAs: [social[0].href],
+}).replaceAll('<', '\\u003c') : undefined;
+const isCurrent = (href: string) => path === href ? 'page' : path.startsWith(href) ? 'true' : undefined;
 ---
 <!doctype html>
-<html lang="ru">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -45,95 +72,229 @@ const isCurrent = (href: string) => path === href.slice(0, -1) ? 'page' : path.s
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical.toString()} />}
-    {path === '/' && Astro.site && locales.map(([lang, href]) => <link rel="alternate" hreflang={lang} href={new URL(href, Astro.site).toString()} />)}
+    {Astro.site && hasAlternates && !noindex && languageLinks.map(({target, href}) => <link rel="alternate" hreflang={target} href={new URL(href, Astro.site).toString()} />)}
+    {Astro.site && hasAlternates && !noindex && <link rel="alternate" hreflang="x-default" href={new URL(path, Astro.site).toString()} />}
     {(noindex || preview) && <meta name="robots" content="noindex, follow" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Asman Travel" />
-    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:locale" content={localeInfo[locale].og} />
+    {translatedSite && locales.filter(other => other !== locale).map(other => <meta property="og:locale:alternate" content={localeInfo[other].og} />)}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage.toString()} />
     {canonical && <meta property="og:url" content={canonical.toString()} />}
     <meta name="twitter:card" content="summary_large_image" />
+    {organization && <script type="application/ld+json" is:inline set:html={organization} />}
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main-content">К содержимому</a>
-    <header class="site-header">
+    <a class="skip-link" href="#main-content">{copy.skip}</a>
+    <SiteAnnouncement {locale} />
+    <header class="site-header" data-asman-home-header={path === '/' ? 'true' : undefined}>
       <div class="shell site-header__inner">
-        <a class="site-brand" href="/" aria-label="Asman Travel — главная">
+        <a class="site-brand" href={home} aria-label={copy.brandLabel}>
           <img src="/media/logo.webp" alt="" width="46" height="46" />
-          <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>ПОДБОР ТУРОВ · КЫРГЫЗСТАН</small></span>
+          <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>{copy.brandSubline}</small></span>
         </a>
-        <nav class="site-nav" aria-label="Основная навигация">
-          {nav.map(({href, text}) => <a href={href} aria-current={isCurrent(href)}>{text}</a>)}
+        <nav class="site-nav" aria-label={copy.primaryNavigation}>
+          {nav.map(({href, text}) => <a href={link(href)} aria-current={isCurrent(href)}>{text}</a>)}
         </nav>
-        <a class="button site-header__cta" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
-        <details class="site-menu" id="site-menu">
-          <summary aria-label="Навигация сайта"><span>Меню</span><span aria-hidden="true" class="site-menu__mark"></span></summary>
-          <nav aria-label="Мобильная навигация" class="site-menu__panel">
-            <a href="/" aria-current={path === '/' ? 'page' : undefined}>Главная</a>
-            {nav.map(({href, text}) => <a href={href} aria-current={isCurrent(href)}>{text}</a>)}
-            <a href="/hot/" aria-current={isCurrent('/hot/')}>Горящие туры</a>
-            <a class="button" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
-          </nav>
-        </details>
+        <div class="header-actions">
+          {translatedSite && <details class="site-language" data-language-switcher>
+            <summary aria-label={copy.languages} lang={locale}>
+              {locale.toUpperCase()}
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>
+            </summary>
+            <nav aria-label={copy.languages}>
+              {languageLinks.map(({target, href, name}) => <a href={href} lang={target} hreflang={target} data-language-link aria-current={target === locale ? 'page' : undefined}>{name}</a>)}
+            </nav>
+          </details>}
+          <a class="button site-header__cta" href={link('/trip-planner/')}>{copy.find} <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+          <details class="site-menu" id="site-menu">
+            <summary aria-label={copy.menuLabel}><span>{copy.menu}</span><span aria-hidden="true" class="site-menu__mark"></span></summary>
+            <nav aria-label={copy.mobileNavigation} class="site-menu__panel">
+              <a href={home} aria-current={path === '/' ? 'page' : undefined}>{copy.home}</a>
+              {nav.map(({href, text}) => <a href={link(href)} aria-current={isCurrent(href)}>{text}</a>)}
+              <a class="button" href={link('/trip-planner/')}>{copy.find} <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+            </nav>
+          </details>
+        </div>
       </div>
     </header>
     <main id="main-content" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <div class="shell site-footer__inner">
         <div class="site-footer__intro">
-          <a class="site-brand site-brand--footer" href="/" aria-label="Asman Travel — главная">
+          <a class="site-brand site-brand--footer" href={home} aria-label={copy.brandLabel}>
             <img src="/media/logo.webp" alt="" width="58" height="58" loading="lazy" />
-            <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>ПОДБОР ТУРОВ · КЫРГЫЗСТАН</small></span>
+            <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>{copy.brandSubline}</small></span>
           </a>
-          <p>Улетишь дешевле, чем думаешь.</p>
+          <p>{copy.slogan}</p>
         </div>
-        <nav aria-label="Разделы сайта">
-          <p class="eyebrow">Исследовать</p>
-          <a href="/destinations/">Направления</a>
-          <a href="/tours/">Каталог туров</a>
-          <a href="/hot/">Горящие туры</a>
-          <a href="/journal/">Журнал</a>
+        <nav aria-label={copy.sections}>
+          <p class="eyebrow">{copy.explore}</p>
+          <a href={link('/destinations/')}>{copy.destinations}</a>
+          <a href={link('/tours/')}>{copy.catalog}</a>
+          <a href={link('/hot-tours/')}>{copy.hot}</a>
+          <a href={link('/journal/')}>{copy.journal}</a>
         </nav>
-        <nav aria-label="Об агентстве и контакты">
-          <p class="eyebrow">Агентство</p>
-          <a href="/services/">Услуги</a>
-          <a href="/about/">О компании</a>
-          <a href="/reviews/">Отзывы</a>
-          <a href="/contacts/">Контакты</a>
+        <nav aria-label={copy.agencyNav}>
+          <p class="eyebrow">{copy.agency}</p>
+          <a href={link('/services/')}>{copy.services}</a>
+          <a href={link('/about/')}>{copy.aboutFull}</a>
+          <a href={link('/reviews/')}>{copy.reviews}</a>
+          <a href={link('/contacts/')}>{copy.contacts}</a>
         </nav>
         <div class="site-footer__connect">
-          <p class="eyebrow">На связи</p>
+          <p class="eyebrow">{copy.connect}</p>
           {social.map(({href, text}) => <a class="site-footer__social" href={href}>{text}<svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>)}
-          <a class="button button--secondary" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+          <a class="button button--secondary" href={link('/trip-planner/')}>{copy.find} <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
         </div>
         <div class="site-footer__bottom">
           <span>© {new Date().getFullYear()} Asman Travel</span>
-          <nav class="site-footer__languages" aria-label="Кратко о нас на других языках">Обзор: <a href="/kg/" lang="ky" hreflang="ky">Кыргызча</a><a href="/en/" lang="en" hreflang="en">English</a></nav>
-          <a href="/privacy/">Политика конфиденциальности</a>
+          {translatedSite && <nav class="site-footer__languages" aria-label={copy.languages}>{languageLinks.map(({target, href, name}) => <a href={href} lang={target} hreflang={target} data-language-link aria-current={target === locale ? 'page' : undefined}>{name}</a>)}</nav>}
+          <a href={link('/privacy/')}>{copy.privacy}</a>
         </div>
       </div>
     </footer>
   </body>
 </html>
-<script>
-  const menu = document.querySelector<HTMLDetailsElement>('#site-menu');
-  if (menu) {
-    const summary = menu.querySelector('summary');
-    const mq = matchMedia('(min-width: 64rem)');
-    const closeIfDesktop = () => { if (mq.matches) menu.open = false; };
-    mq.addEventListener('change', closeIfDesktop);
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && menu.open) {
-        menu.open = false;
-        summary?.focus();
-      }
-    });
-    document.addEventListener('pointerdown', (event) => {
-      if (event.target instanceof Node && menu.open && !menu.contains(event.target)) menu.open = false;
-    });
-    menu.querySelectorAll('nav a').forEach(link => link.addEventListener('click', () => { menu.open = false; }));
+<style>
+  .site-header[data-asman-home-header] {
+    block-size: var(--header-height); margin-block-end: calc(-1 * var(--header-height));
+    background: linear-gradient(to bottom, #0a172def 0%, #0c1b34a8 72%, #0e1e34a0 100%);
+    border-bottom-color: #ffffff35; transition: background-color .24s var(--ease), border-color .24s var(--ease);
   }
+  .site-header[data-asman-home-header]:not([data-compact]) .site-brand,
+  .site-header[data-asman-home-header]:not([data-compact]) .site-nav a,
+  .site-header[data-asman-home-header]:not([data-compact]) summary { color: #fff; }
+  .site-header[data-asman-home-header]:not([data-compact]) :is(.site-brand,.site-nav a,summary):focus-visible { outline-color: #fff; }
+  .site-header[data-asman-home-header]:not([data-compact]) .site-header__cta { color: #112650; background: #fffdf7; border-color: #fffdf7; }
+  .site-header[data-asman-home-header]:not([data-compact]) .site-header__cta:hover { background: #e5ecfc; border-color: #e5ecfc; }
+  .site-header[data-asman-home-header][data-compact] { background: var(--paper); border-bottom-color: var(--line); }
+  .site-header[data-asman-home-header] .site-brand img,
+  .site-header[data-asman-home-header] .site-header__cta { transition: transform .24s var(--ease), background-color .24s var(--ease); }
+  .site-header[data-asman-home-header][data-compact] .site-brand img { transform: scale(.9); }
+  .site-header[data-asman-home-header][data-compact] .site-header__cta { transform: scale(.94); transform-origin: right center; }
+  .header-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: clamp(.25rem, 1.1vw, 1rem); }
+  .site-language { position: relative; }
+  .site-language summary {
+    display: inline-flex; gap: .25rem; align-items: center; justify-content: center;
+    min-height: 2.75rem; min-width: 2.65rem; padding-inline: .3rem; list-style: none;
+    font: 700 .78rem/1 var(--body); color: var(--blue-deep); cursor: pointer;
+  }
+  .site-language summary::-webkit-details-marker { display: none; }
+  .site-language summary svg { width: .65rem; flex: 0 0 .65rem; }
+  .site-language:not([open]) nav { display: none; }
+  .site-language nav {
+    position: absolute; inset: 100% 0 auto auto; z-index: 2;
+    min-width: 9rem; padding: .3rem; background: var(--white);
+    border: 1px solid var(--line); box-shadow: 0 .6rem 1.3rem #14254c20;
+  }
+  .site-language nav a { display: block; padding: .6rem .7rem; min-height: 2.75rem; font-size: .9rem; text-decoration: none; }
+  .site-language nav a[aria-current], .site-language nav a:hover { color: var(--blue-deep); background: var(--blue-wash); }
+  @media (max-width: 24rem) {
+    .site-header .site-brand { min-width: 0; flex-shrink: 1; }
+    .site-header .site-brand small { white-space: normal; }
+    .site-menu summary { min-width: 3.65rem; gap: .35rem; }
+    .site-language summary { min-width: 2.3rem; }
+  }
+  .site-nav { gap: clamp(.7rem,1.65vw,1.8rem); }
+  .site-nav a { white-space: nowrap; }
+  @media (min-width: 64rem) and (max-width: 74rem) { .site-nav { gap: .63rem; } .site-nav a {font-size:.82rem;} }
+</style>
+<style is:global>
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(.25, .65, .35, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  }
+</style>
+<script>
+  import { localizePath } from '../i18n/routes';
+
+  // A cross-document transition can be skipped by the browser on back/forward,
+  // when the target opts out, or while reduced-motion is being toggled.
+  // Keep the normal navigation and avoid unhandled transition rejections.
+  const settleNativeTransition = (event: Event) => {
+    const transition = (event as Event & { viewTransition?: ViewTransition | null }).viewTransition;
+    if (!transition) return;
+    void transition.ready.catch(() => {});
+    void transition.finished.catch(() => {});
+    void transition.updateCallbackDone.catch(() => {});
+  };
+  window.addEventListener('pageswap',settleNativeTransition);
+  window.addEventListener('pagereveal',settleNativeTransition);
+
+  function initShell() {
+    const menu = document.querySelector<HTMLDetailsElement>('#site-menu');
+    const languages = document.querySelector<HTMLDetailsElement>('[data-language-switcher]');
+    const disclosures = [menu, languages].filter((item): item is HTMLDetailsElement => item !== null);
+    const mq = matchMedia('(min-width: 64rem)');
+    const life = new AbortController();
+    const homeHeader = document.querySelector<HTMLElement>('[data-asman-home-header]');
+    const options = { signal: life.signal };
+    if (homeHeader) {
+      const onScroll = () => homeHeader.toggleAttribute('data-compact', window.scrollY > 28);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { ...options, passive: true });
+      window.addEventListener('pageshow', onScroll, options);
+    }
+    mq.addEventListener('change', () => { if (menu && mq.matches) menu.open = false; }, options);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const open = disclosures.find((item) => item.open && item.contains(document.activeElement))
+        ?? disclosures.find((item) => item.open);
+      if (open) { open.open = false; open.querySelector('summary')?.focus(); }
+    }, options);
+    document.addEventListener('pointerdown', (event) => {
+      if (!(event.target instanceof Node)) return;
+      const target = event.target;
+      disclosures.forEach((item) => { if (item.open && !item.contains(target)) item.open = false; });
+    }, options);
+    disclosures.forEach((item) => {
+      item.addEventListener('toggle', () => {
+        if (item.open) disclosures.filter((other) => other !== item).forEach((other) => { other.open = false; });
+      }, options);
+      item.querySelectorAll('nav a').forEach(anchor => anchor.addEventListener('click', () => { item.open = false; }, options));
+    });
+    document.addEventListener('astro:before-swap', () => life.abort(), { once: true, signal: life.signal });
+    const languageAnchors = document.querySelectorAll<HTMLAnchorElement>('[data-language-link]');
+    function updateLanguageLink(anchor: HTMLAnchorElement) {
+      const lang = anchor.hreflang;
+      if (lang !== 'ru' && lang !== 'ky' && lang !== 'en') return;
+      const path = window.location.pathname;
+      const source = new URLSearchParams(window.location.search);
+      const keep = new URLSearchParams();
+      for (const key of ['region', 'date', 'dates', 'departure', 'travelers', 'budget', 'sort', 'tour', 'slug', 'style']) {
+        const value = source.get(key);
+        if (value && value.length <= 120) keep.set(key, value);
+      }
+      const isCatalogOrPlanner = /\/(?:tours|hot-tours|hot|favorites|find|trip-planner|tour|journal\/story)\/?$/.test(path);
+      if (/\/(?:tours|journal)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path) && !/\/journal\/story\/?$/.test(path)) {
+        anchor.href = localizePath(path, lang);
+      } else if (isCatalogOrPlanner && keep.size > 0) {
+        const currentTarget = localizePath(path, lang).split('?')[0];
+        anchor.href = currentTarget + '?' + keep.toString();
+      }
+    }
+    languageAnchors.forEach((anchor) => {
+      updateLanguageLink(anchor);
+      anchor.addEventListener('click', () => updateLanguageLink(anchor), options);
+    });
+    languages?.addEventListener('toggle', () => {
+      if (languages.open) languageAnchors.forEach(updateLanguageLink);
+    }, options);
+  }
+
+  let mountedBody: Element | undefined;
+  const run = () => {
+    if (document.body !== mountedBody) { mountedBody = document.body; initShell(); }
+  };
+  run();
+  document.addEventListener('astro:page-load', run);
 </script>

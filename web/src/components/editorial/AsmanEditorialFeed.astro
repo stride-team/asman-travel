@@ -1,22 +1,30 @@
 ---
+import {localeFromPath, type Locale} from '../../i18n/routes';
 interface Props {
   kind: "articles" | "reviews";
   exclude?: string[];
+  locale?: Locale;
+  heading?: string;
+  label?: string;
 }
-const { kind, exclude = [] } = Astro.props;
+const { kind, exclude = [], locale = localeFromPath(Astro.url.pathname), heading, label } = Astro.props;
 const isJournal = kind === "articles";
-const heading = isJournal ? "Новое в журнале" : "Отзывы путешественников";
+const copy = {
+ ru: { articles:"Новое в журнале", reviews:"Отзывы путешественников", tips:"Советы по планированию", experiences:"Опыт поездок"},
+ ky: { articles:"Журналдагы жаңы макалалар", reviews:"Саякатчылардын пикирлери", tips:"Пландоо боюнча кеңештер", experiences:"Сапар тажрыйбасы"},
+ en: { articles:"Latest in the journal", reviews:"Traveller reviews", tips:"Planning tips", experiences:"Travel experiences"},
+}[locale];
 const id = `ed-cms-${kind}`;
 ---
-<section class="ed-cms shell" data-editorial-feed={kind} data-editorial-exclude={exclude.join(" ")} hidden aria-labelledby={id}>
-  <p class="ed-label">{isJournal ? "Советы по планированию" : "Опыт поездок"}</p>
-  <h2 id={id}>{heading}</h2>
+<section class="ed-cms shell" data-editorial-feed={kind} data-editorial-locale={locale} data-editorial-exclude={exclude.join(" ")} hidden aria-labelledby={id}>
+  <p class="ed-label">{label ?? (isJournal ? copy.tips : copy.experiences)}</p>
+  <h2 id={id}>{heading ?? copy[kind]}</h2>
   <div class="ed-cms-list" data-editorial-feed-list></div>
 </section>
 
 <script>
   import { loadEditorialFeed } from "../../scripts/asman-editorial-feed";
-  document.querySelectorAll<HTMLElement>("[data-editorial-feed]").forEach((feed) => {
-    void loadEditorialFeed(feed);
-  });
+  const boot=()=>document.querySelectorAll<HTMLElement>("[data-editorial-feed]").forEach(feed=>void loadEditorialFeed(feed));
+  boot();
+  document.addEventListener('astro:page-load',boot);
 </script>

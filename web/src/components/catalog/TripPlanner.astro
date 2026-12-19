@@ -1,91 +1,136 @@
 ---
 import '../../styles/travel-catalog.css';
+import { localeFromPath, withLocale, type Locale } from '../../i18n/routes';
+import { funnelCopy, STYLE_KEYS } from '../../i18n/funnel/copy';
+interface Props { locale?: Locale }
+const { locale = localeFromPath(Astro.url.pathname) } = Astro.props;
+const {copy:t, regions} = funnelCopy(locale);
+const href = withLocale(locale);
+const stepLabels = [t.stepWhere,t.stepCity,t.stepDates,t.stepNights,t.stepParty,t.stepBudget,t.stepStyle,t.stepContact];
 ---
-<div class="at-content at-planner" data-trip-planner>
-  <div class="at-shell at-crumbs"><a href="/">Главная</a><span aria-hidden="true">/</span>Подбор тура</div>
+<div class="at-content at-planner" data-trip-planner data-locale={locale}>
+  <div class="at-shell at-crumbs"><a href={href('/')}>{t.home}</a><span aria-hidden="true">/</span>{t.finder}</div>
   <div class="at-shell at-planner-layout">
     <header class="at-planner-intro">
-      <p class="at-kicker"><span>ASMAN</span> Индивидуальный подбор</p>
-      <h1>В отпуск<span aria-hidden="true">.</span><br />На своих условиях.</h1>
-      <p>Расскажите о поездке в трёх шагах. Менеджер получит заявку, а даты, стоимость и наличие уточнит отдельно.</p>
+      <p class="at-kicker"><span>ASMAN</span> {t.custom}</p>
+      <h1>{t.findHeading1}<span aria-hidden="true">.</span><br />{t.findHeading2}</h1>
+      <p>{t.findIntro}</p>
       <figure class="at-head-visual at-planner-picture">
         <img src="/media/europe.webp" alt="" width="768" height="520" decoding="async" />
-        <figcaption>Европа <span>Иллюстрация направления</span></figcaption>
+        <figcaption>{regions.europe} <span>{t.illustration}</span></figcaption>
       </figure>
     </header>
-    <section class="at-planner-panel" aria-label="Заявка на подбор тура">
-      <noscript><p class="at-noscript">Чтобы заполнить форму, нужен JavaScript. <a href="/contacts/">Откройте контакты Asman Travel</a>, если удобнее написать напрямую.</p></noscript>
-      <div class="at-planner-unavailable" data-planner-loading role="status" hidden>Проверяем доступность формы…</div>
+    <section class="at-planner-panel" aria-label={t.leadForm}>
+      <noscript><p class="at-noscript">{t.findJs} <a href={href('/contacts/')}>{t.contact}</a>.</p></noscript>
+      <div class="at-planner-unavailable" data-planner-loading role="status" hidden>{t.findLoading}</div>
       <section class="at-planner-unavailable" data-planner-unavailable hidden aria-labelledby="at-unavailable-title">
-        <p class="at-kicker"><span>ASMAN</span> Связаться с менеджером</p>
-        <h2 id="at-unavailable-title">Форма сейчас недоступна.</h2>
-        <p>Свяжитесь с Asman Travel напрямую. Ваши данные на этой странице не собираются.</p>
+        <p class="at-kicker"><span>ASMAN</span> {t.withManager}</p>
+        <h2 id="at-unavailable-title">{t.formUnavailable}</h2>
+        <p>{t.unavailableAdvice}</p>
         <div class="at-actions">
-          <a class="at-btn at-btn--dark" href="https://www.instagram.com/asmantravel_jld/">Написать в Instagram <span aria-hidden="true">→</span></a>
-          <button type="button" class="at-btn at-btn--outline" data-config-retry>Проверить снова</button>
+          <a class="at-btn at-btn--dark" href="https://www.instagram.com/asmantravel_jld/">{t.instagram} <span aria-hidden="true">→</span></a>
+          <button type="button" class="at-btn at-btn--outline" data-config-retry>{t.recheck}</button>
         </div>
       </section>
       <form data-planner-form hidden novalidate>
-        <ol class="at-steps" aria-label="Этапы подбора">
-          <li data-progress aria-current="step">01 <span>Куда</span></li>
-          <li data-progress>02 <span>Когда</span></li>
-          <li data-progress>03 <span>Кому ответить</span></li>
+        <ol class="at-steps" aria-label={t.steps}>
+          {stepLabels.map((label,i) => <li data-progress aria-current={i === 0 ? 'step' : undefined}>{String(i+1).padStart(2,'0')} <span>{label}</span></li>)}
         </ol>
-        <section data-step aria-labelledby="at-step-destination">
-          <h2 id="at-step-destination" tabindex="-1">Куда хочется?</h2>
+        <section data-step="where" aria-labelledby="at-step-destination">
+          <h2 id="at-step-destination" tabindex="-1">{t.whereTitle}</h2>
           <p class="at-planner-tour" data-planner-tour hidden></p>
-          <p class="at-step-intro">Выберите направление. Можно оставить решение открытым.</p>
+          <p class="at-step-intro">{t.whereHint}</p>
           <fieldset class="at-regions">
-            <legend class="at-visually-hidden">Направление</legend>
-            <label><input type="radio" name="region" value="turkey" /><span>Турция <small>01</small></span></label>
-            <label><input type="radio" name="region" value="egypt" /><span>Египет <small>02</small></span></label>
-            <label><input type="radio" name="region" value="asia" /><span>Азия <small>03</small></span></label>
-            <label><input type="radio" name="region" value="europe" /><span>Европа <small>04</small></span></label>
-            <label class="at-regions-wide"><input type="radio" name="region" value="" checked /><span>Помогите выбрать <small>05</small></span></label>
+            <legend class="at-visually-hidden">{t.direction}</legend>
+            {Object.entries(regions).map(([key,label],i) => <label><input type="radio" name="region" value={key} /><span>{label} <small>{String(i+1).padStart(2,'0')}</small></span></label>)}
+            <label class="at-regions-wide"><input type="radio" name="region" value="" checked /><span>{t.helpChoose} <small>05</small></span></label>
           </fieldset>
         </section>
-        <section data-step aria-labelledby="at-step-dates" hidden>
-          <h2 id="at-step-dates" tabindex="-1">Когда и с кем?</h2>
-          <p class="at-step-intro">Если даты гибкие, можно указать месяц или оставить поле пустым.</p>
+        <section data-step="city" aria-labelledby="at-step-city" hidden>
+          <h2 id="at-step-city" tabindex="-1">{t.cityTitle}</h2>
+          <p class="at-step-intro">{t.cityHint}</p>
           <div class="at-planner-fields">
-            <label>Примерные даты <small>необязательно</small><input name="dates" type="text" maxlength="120" placeholder="Например, вторая половина мая" /></label>
-            <label>Ориентир по бюджету <small>необязательно</small><input name="budget" type="text" maxlength="120" placeholder="Например, до 100 000 сом на двоих" /></label>
-            <label>Количество туристов<input name="travelers" type="number" min="1" max="30" step="1" inputmode="numeric" value="2" required /></label>
+            <label>{t.departureCity} <small>{t.optional}</small><input name="departureCity" type="text" maxlength="100" /></label>
           </div>
         </section>
-        <section data-step aria-labelledby="at-step-contact" hidden>
-          <h2 id="at-step-contact" tabindex="-1">Куда вам ответить?</h2>
-          <p class="at-step-intro">Нужны только имя и телефон. Не указывайте паспортные и платёжные данные.</p>
+        <section data-step="dates" aria-labelledby="at-step-dates" hidden>
+          <h2 id="at-step-dates" tabindex="-1">{t.dateTitle}</h2>
+          <p class="at-step-intro">{t.dateHint}</p>
+          <div class="at-planner-fields">
+            <label>{t.approximateDates} <small>{t.optional}</small><input name="dates" type="text" maxlength="120" placeholder={t.dateExample} /></label>
+          </div>
+        </section>
+        <section data-step="nights" aria-labelledby="at-step-nights" hidden>
+          <h2 id="at-step-nights" tabindex="-1">{t.nightTitle}</h2>
+          <p class="at-step-intro">{t.nightHint}</p>
+          <div class="at-planner-fields">
+            <label>{t.nights} <small>{t.optional}</small><input name="nights" type="number" min="1" max="365" step="1" inputmode="numeric" /></label>
+          </div>
+        </section>
+        <section data-step="party" aria-labelledby="at-step-party" hidden>
+          <h2 id="at-step-party" tabindex="-1">{t.partyTitle}</h2>
+          <p class="at-step-intro">{t.partyHint}</p>
+          <div class="at-planner-fields">
+            <label>{t.adults}<input name="adults" type="number" min="1" max="30" step="1" inputmode="numeric" value="2" required /></label>
+            <label>{t.children}<input name="children" type="number" min="0" max="29" step="1" inputmode="numeric" value="0" required /></label>
+          </div>
+        </section>
+        <section data-step="budget" aria-labelledby="at-step-budget" hidden>
+          <h2 id="at-step-budget" tabindex="-1">{t.budgetTitle}</h2>
+          <p class="at-step-intro">{t.budgetHint}</p>
+          <div class="at-planner-fields">
+            <label>{t.budgetGuide} <small>{t.optional}</small><input name="budget" type="text" maxlength="120" placeholder={t.budgetExample} /></label>
+            <label>{t.currency} <small>{t.optional}</small><select name="currency"><option value="">{t.noPreference}</option><option value="KGS">KGS</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
+          </div>
+        </section>
+        <section data-step="style" aria-labelledby="at-step-style" hidden>
+          <h2 id="at-step-style" tabindex="-1">{t.styleTitle}</h2>
+          <p class="at-step-intro">{t.styleHint}</p>
+          <div class="at-planner-fields">
+            <label>{t.tripStyle} <small>{t.optional}</small><select name="travelStyle"><option value="">{t.noPreference}</option>{STYLE_KEYS.map(style => <option value={style}>{t[style]}</option>)}</select></label>
+          </div>
+        </section>
+        <section data-step="contact" aria-labelledby="at-step-contact" hidden>
+          <h2 id="at-step-contact" tabindex="-1">{t.contactTitle}</h2>
+          <p class="at-step-intro">{t.contactHint}</p>
           <dl class="at-planner-summary" data-planner-summary></dl>
           <div class="at-planner-fields">
-            <label>Имя<input name="name" type="text" autocomplete="given-name" maxlength="100" minlength="2" required placeholder="Как к вам обращаться" /></label>
-            <label>Телефон<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" required placeholder="+996" /></label>
-            <label>Пожелания <small>необязательно</small><textarea name="comment" rows="3" maxlength="500" placeholder="Что важно для вашей поездки?"></textarea></label>
+            <label>{t.yourName}<input name="name" type="text" autocomplete="given-name" maxlength="100" minlength="2" required placeholder={t.nameExample} /></label>
+            <label>{t.phone}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" required placeholder="+996" /></label>
+            <label>{t.notes} <small>{t.optional}</small><textarea name="comment" rows="3" maxlength="500" placeholder={t.notesExample}></textarea></label>
           </div>
           <label class="at-consent">
             <input type="checkbox" name="consent" required />
-            <span>Согласен на обработку данных для ответа на заявку по <a href="/privacy/">политике конфиденциальности</a>.</span>
+            <span>{t.consent1}{' '}<a href={href('/privacy/')}>{t.consentLink}</a>{t.consent2}</span>
           </label>
-          <div class="at-visually-hidden" aria-hidden="true"><label>Оставьте поле пустым<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="at-visually-hidden" aria-hidden="true"><label>{t.emptyField}<input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
         </section>
         <p class="at-form-message" data-planner-message role="alert" hidden></p>
         <div class="at-step-actions">
-          <button type="button" class="at-btn at-btn--outline" data-previous hidden>Назад</button>
-          <button type="button" class="at-btn at-btn--dark" data-next>Дальше <span aria-hidden="true">→</span></button>
-          <button type="submit" class="at-btn at-btn--dark" data-submit hidden>Отправить заявку <span aria-hidden="true">→</span></button>
+          <button type="button" class="at-btn at-btn--outline" data-previous hidden>{t.back}</button>
+          <button type="button" class="at-btn at-btn--dark" data-next>{t.next} <span aria-hidden="true">→</span></button>
+          <button type="submit" class="at-btn at-btn--dark" data-submit hidden>{t.submit} <span aria-hidden="true">→</span></button>
         </div>
-        <p class="at-wizard-caption"><a href="/contacts/">Предпочитаете написать напрямую?</a> Заявка не бронирует тур и не требует оплаты.</p>
+        <p class="at-wizard-caption"><a href={href('/contacts/')}>{t.writeDirectly}</a> {t.notBooking}</p>
       </form>
       <section class="at-planner-done" data-planner-done hidden aria-labelledby="at-planner-success-title">
-        <p class="at-kicker"><span>03 / 03</span> Запрос сохранён</p>
-        <h2 id="at-planner-success-title" tabindex="-1">Заявка принята.</h2>
+        <p class="at-kicker"><span>08 / 08</span> {t.stored}</p>
+        <h2 id="at-planner-success-title" tabindex="-1">{t.accepted}</h2>
         <p data-lead-reference></p>
-        <p>Менеджер сможет ответить по указанному телефону. До подтверждения условия тура не зафиксированы.</p>
-        <a class="at-btn at-btn--dark" href="/tours/">Смотреть туры <span aria-hidden="true">→</span></a>
+        <p>{t.successHint}</p>
+        <a class="at-btn at-btn--dark" href={href('/tours/')}>{t.browse} <span aria-hidden="true">→</span></a>
       </section>
     </section>
   </div>
 </div>
+<style>
+  .at-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .at-steps span { overflow-wrap: anywhere; }
+  @media (max-width: 420px) {
+    .at-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .at-steps li { font-size: .7rem; }
+  }
+</style>
 <script>
   import { mountTripPlanner } from '../../scripts/trip-planner';
   const boot = () => document.querySelectorAll<HTMLElement>('[data-trip-planner]').forEach(mountTripPlanner);

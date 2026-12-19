@@ -184,3 +184,30 @@ main.admin-wrap { padding-bottom: 4rem; }
   .admin-media-form { grid-template-columns: 1fr; }
   .admin-media-form > button { justify-self: start; margin-top: 0; }
 }
+
+.admin-login form { grid-template-columns: minmax(0, 1fr); }
+.admin-login form > button { justify-self: start; }
+.admin-user-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.admin-user-actions > span { margin: 0; overflow-wrap: anywhere; }
+.admin-account-form { max-width: 46rem; margin-top: 1rem; }
+.admin-account-form fieldset { margin-bottom: 0; }
+.admin-dashboard-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 0; }
+.admin-dashboard-counts[data-scope="editor"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-dashboard-counts[data-scope="manager"] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 38rem; }
+.admin-dashboard-counts > div { display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--admin-line); padding: clamp(.65rem, 1.8vw, .95rem); min-height: 5.3rem; }
+.admin-dashboard-counts dt { color: var(--admin-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.admin-dashboard-counts dd { color: var(--admin-ink); font: 700 1.8rem/1.15 system-ui, sans-serif; margin: .2rem 0 0; }
+@media (max-width: 42rem) {
+  .admin-dashboard-counts, .admin-dashboard-counts[data-scope="editor"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.admin-user-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: .8rem; }
+.admin-user { min-width: 0; border: 1px solid var(--admin-line); padding: .9rem; }
+.admin-user h3 { margin: 0 0 .4rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.admin-user-edit { margin-top: .7rem; }
+.admin-user-edit > button { justify-self: start; }
+.admin-preview { width: min(100% - 2rem, 38rem); max-height: min(42rem, 88vh); overflow: auto; }
+.admin-preview img { display: block; width: 100%; height: auto; max-height: 17rem; object-fit: cover; margin-top: .8rem; }
+.admin-preview-meta { font-weight: 650; }
+.admin-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-lead-filter { max-width: 24rem; margin: 0 0 1rem; }
+.admin-lead-pages { margin-top: .75rem; }

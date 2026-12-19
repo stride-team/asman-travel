@@ -1,0 +1,21 @@
+---
+import type { LocalizedPageSpec } from '../i18n/localized-pages';
+import type { EditorialLocale } from '../i18n/editorial-content';
+import { funnelCopy } from '../i18n/funnel/copy';
+import Layout from '../layouts/Layout.astro';
+import AsmanHome from './AsmanHome.astro';
+import LocalizedEditorial from './editorial/LocalizedEditorial.astro';
+import JournalStory from './editorial/JournalStory.astro';
+import CatalogPage from './catalog/CatalogPage.astro';
+import TourDetail from './catalog/TourDetail.astro';
+import TripPlanner from './catalog/TripPlanner.astro';
+
+interface Props { locale: EditorialLocale; spec: LocalizedPageSpec }
+const { locale, spec } = Astro.props;
+const metadata = spec.kind === 'funnel' ? funnelCopy(locale).meta[spec.page] : undefined;
+---
+{spec.kind === 'home' ? <AsmanHome {locale} /> : spec.kind === 'story' ? <JournalStory {locale} /> : spec.kind === 'editorial' ? <LocalizedEditorial {locale} page={spec.page} slug={spec.slug}/> : (
+  <Layout {locale} title={metadata?.title} description={metadata?.description} noindex={spec.page === 'tour' || spec.page === 'favorites'}>
+    {spec.page === 'tour' ? <TourDetail {locale} /> : spec.page === 'find' ? <TripPlanner {locale} /> : <CatalogPage {locale} hot={spec.page === 'hot'} favorites={spec.page === 'favorites'} />}
+  </Layout>
+)}

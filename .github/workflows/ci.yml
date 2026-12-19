@@ -33,15 +33,70 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build .
+  browser-postgres:
+    name: Browser + PostgreSQL locally
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      QA_REQUIRE_WEBGL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: npm ci --prefix web
+      - run: npm ci --prefix tests
+      - name: Install Chromium and PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          (cd tests && npx playwright install --with-deps chromium)
+      - name: Exercise the production build with disposable data
+        run: |
+          PG_BIN_DIR="$(find /usr/lib/postgresql -mindepth 2 -maxdepth 2 -type d -name bin | sort -V | tail -1)"
+          test -x "$PG_BIN_DIR/initdb"
+          PG_BIN_DIR="$PG_BIN_DIR" tests/run-local.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-postgres-qa
+          path: tests/artifacts/*.json
+          if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t asman-travel .
       - run: |
-          docker run --rm -d --name asman-travel -p 127.0.0.1:3000:3000 asman-travel
+          docker run -d --name asman-travel -p 127.0.0.1:3000:3000 asman-travel
           curl --retry 12 --retry-connrefused -f http://127.0.0.1:3000/healthz
           curl -f http://127.0.0.1:3000/
           curl -f http://127.0.0.1:3000/api/tours
       - if: always()
-        run: docker logs asman-travel || true
+        run: |
+          docker logs asman-travel || true
+          docker rm -f asman-travel || true
+      - name: Compose stack and first staff login
+        run: |
+          export COMPOSE_PROJECT_NAME=asman_ci
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export LOCAL_PORT=3107 PREVIEW_MODE=true AUTH_INSECURE_LOOPBACK=true
+          # Only this temporary Compose project's containers/volumes are removed.
+          trap 'docker compose down -v' EXIT
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 120
+          curl --noproxy 127.0.0.1 --fail --silent http://127.0.0.1:3107/readyz
+          password="$(openssl rand -hex 24)"
+          printf '%s\n' "$password" | docker compose exec -T web /app/asman bootstrap-admin qa-admin
+          printf '{"username":"qa-admin","password":"%s"}' "$password" |
+            curl --noproxy 127.0.0.1 --fail --silent --show-error --output /dev/null \
+              -H 'Origin: http://127.0.0.1:3107' -H 'Content-Type: application/json' \
+              --data-binary @- http://127.0.0.1:3107/api/v1/admin/auth/login

@@ -278,10 +278,61 @@ paths:
         '413': {$ref: '#/components/responses/Error'}
         '415': {$ref: '#/components/responses/Error'}
         '422': {$ref: '#/components/responses/Error'}
+  /admin/auth/login:
+    post:
+      summary: Start a staff session (same-origin HTTPS)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string, format: password, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/StaffSession'}
+        '401': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /admin/auth/session:
+    get:
+      summary: Read staff profile and current CSRF token
+      security: [{operator: []}]
+      responses:
+        '200': {$ref: '#/components/responses/StaffSession'}
+        '401': {$ref: '#/components/responses/Error'}
+  /admin/auth/logout:
+    post:
+      summary: Revoke the current staff session
+      security: [{operator: []}]
+      parameters: [{$ref: '#/components/parameters/Csrf'}]
+      responses:
+        '204': {description: Staff session revoked}
+  /admin/users:
+    get:
+      summary: List staff users (administrator only)
+      security: [{operator: []}]
+      responses:
+        '200':
+          description: Staff directory
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: {type: array, items: {$ref: '#/components/schemas/StaffUser'}}
+        '403': {$ref: '#/components/responses/Error'}
+
 components:
   securitySchemes:
-    operator: {type: http, scheme: bearer}
+    operator: {type: apiKey, in: cookie, name: __Host-asman_session, description: "Staff session; writes also require same-origin Origin and X-CSRF-Token."}
   parameters:
+    Csrf:
+      in: header
+      name: X-CSRF-Token
+      required: true
+      schema: {type: string}
     Slug:
       in: path
       name: slug
@@ -299,6 +350,16 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/EditorialInput'}
   responses:
+    StaffSession:
+      description: Authenticated staff profile and same-origin request proof
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [user, csrfToken]
+            properties:
+              user: {$ref: '#/components/schemas/StaffUser'}
+              csrfToken: {type: string}
     AdminTour:
       description: Tour with editorial identifiers and publication status
       content:
@@ -331,6 +392,13 @@ components:
                   message: {type: string}
                   fields: {type: object, additionalProperties: {type: string}}
   schemas:
+    StaffUser:
+      type: object
+      properties:
+        id: {type: integer, minimum: 1}
+        username: {type: string}
+        role: {enum: [admin, editor, manager]}
+        active: {type: boolean}
     Region: {enum: [turkey, egypt, asia, europe]}
     Tour:
       type: object
@@ -353,6 +421,18 @@ components:
         hotelStars: {type: [integer, 'null']}
         image: {type: string}
         hot: {type: boolean}
+        details:
+          type: object
+          properties:
+            resort: {type: string}
+            hotelName: {type: string}
+            roomCategory: {type: string}
+            travelStyle: {enum: ['', beach, city, family, adventure, wellness]}
+            flightInfo: {type: string}
+            bookingTerms: {type: string}
+            includes: {type: array, items: {type: string}}
+            extras: {type: array, items: {type: string}}
+            images: {type: array, items: {type: string}}
     LeadInput:
       type: object
       required: [name, phone, travelers, consent]
@@ -363,6 +443,12 @@ components:
         budget: {type: string}
         dates: {type: string}
         travelers: {type: integer, minimum: 1, maximum: 30}
+        departureCity: {type: string, maxLength: 100}
+        nights: {type: [integer, 'null'], minimum: 1, maximum: 365}
+        adults: {type: integer, minimum: 0, maximum: 30}
+        children: {type: integer, minimum: 0, maximum: 29}
+        travelStyle: {enum: ['', beach, city, family, adventure, wellness]}
+        currency: {enum: ['', KGS, USD, EUR]}
         consent: {const: true}
         comment: {type: string}
         tourSlug: {type: string}

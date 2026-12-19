@@ -49,6 +49,8 @@ export function mountEditorial({ run, announce }: Options) {
   const publish = element<HTMLButtonElement>('admin-content-publish');
   const unpublish = element<HTMLButtonElement>('admin-content-unpublish');
   const remove = element<HTMLButtonElement>('admin-content-delete');
+  const toPreview = element<HTMLButtonElement>('admin-preview-content');
+  const preview = element<HTMLDialogElement>('admin-content-preview');
   const permission = element<HTMLInputElement>('admin-content-permission');
   const permissionRow = element('admin-content-permission-row');
   const mediaForm = element<HTMLFormElement>('admin-media-form');
@@ -81,7 +83,7 @@ export function mountEditorial({ run, announce }: Options) {
     busy = value;
     collectionSelect.disabled = add.disabled = refreshContent.disabled = value;
     for (const f of fieldsets) f.disabled = value;
-    save.disabled = publish.disabled = unpublish.disabled = remove.disabled = value;
+    save.disabled = publish.disabled = unpublish.disabled = remove.disabled = toPreview.disabled = value;
     mediaFile.disabled = mediaUpload.disabled = refreshMedia.disabled = value;
     for (const b of [...contentList.querySelectorAll('button'), ...mediaList.querySelectorAll('button')]) b.disabled = value;
   }
@@ -302,6 +304,23 @@ export function mountEditorial({ run, announce }: Options) {
     });
   });
 
+  function renderPreview(): void {
+    element('admin-content-preview-title').textContent = control('title').value.trim() || 'Без названия';
+    element('admin-content-preview-summary').textContent = control('summary').value.trim();
+    element('admin-content-preview-body').textContent = control('body').value.trim();
+  }
+
+  function clearPreview(): void {
+    for (const id of ['admin-content-preview-title', 'admin-content-preview-summary', 'admin-content-preview-body']) element(id).textContent = '';
+  }
+
+  toPreview.addEventListener('click', () => {
+    if (busy) return;
+    renderPreview();
+    preview.showModal();
+  });
+  preview.addEventListener('close', clearPreview);
+
   refreshMedia.addEventListener('click', loadMedia);
   mediaForm.addEventListener('submit', event => {
     event.preventDefault();
@@ -328,6 +347,8 @@ export function mountEditorial({ run, announce }: Options) {
   });
 
   function clear(): void {
+    if (preview.open) preview.close();
+    clearPreview();
     collection = 'articles';
     collectionSelect.value = collection;
     items = [];

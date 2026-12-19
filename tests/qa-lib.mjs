@@ -32,12 +32,53 @@ export async function finish(suite, info = {}) {
   console.log(`${suite}: ${checks.length - failed}/${checks.length} checks passed. Report: ${join(out, `${suite}.json`)}`);
   if (failed) process.exitCode = 1;
 }
-export async function jsonRequest(path, { method = 'GET', body, token } = {}) {
+export async function jsonRequest(path, { method = 'GET', body, cookie, csrf, origin, headers: extra } = {}) {
   const headers = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (cookie) headers.cookie = cookie;
+  if (csrf) headers['x-csrf-token'] = csrf;
+  if (origin || (cookie && !['GET', 'HEAD'].includes(method))) headers.origin = origin || base.origin;
+  if (extra) Object.assign(headers, extra);
   const response = await fetch(url(path), { method, headers, redirect: 'error', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const type = response.headers.get('content-type') || '';
   const data = type.includes('application/json') ? await response.json() : await response.text();
   return { status: response.status, headers: response.headers, data };
+}
+
+export function operatorCredentials() {
+  assert.equal(process.env.QA_DISPOSABLE_DB, '1', 'Operator credentials are exclusively for a disposable database');
+  const username = process.env.QA_ADMIN_USER || '';
+  const password = process.env.QA_ADMIN_PASSWORD || '';
+  assert.ok(username && password.length >= 16, 'Missing disposable QA_ADMIN_USER / QA_ADMIN_PASSWORD');
+  return { username, password };
+}
+
+export async function authenticate({ username, password }, { origin = base.origin } = {}) {
+  const response = await jsonRequest('/api/v1/admin/auth/login', { method: 'POST', body: { username, password }, origin });
+  const attributes = response.headers.get('set-cookie') || '';
+  const cookie = attributes.split(';', 1)[0] || undefined;
+  const csrf = response.data?.csrfToken || undefined;
+  return { ...response, attributes, session: { cookie, csrf }, operator: response.data?.user };
+}
+
+export async function operatorSession() {
+  const result = await authenticate(operatorCredentials());
+  assert.equal(result.status, 200, 'Login for disposable database failed');
+  assert.ok(result.session.cookie && result.session.csrf, 'Session or antiforgery token missing');
+  assert.equal(result.operator?.role, 'admin');
+  return result.session;
+}
+
+export async function browserLogin(page, credentials = operatorCredentials()) {
+  await page.locator('#admin-auth [name=username]').fill(credentials.username);
+  await page.locator('#admin-auth [name=password]').fill(credentials.password);
+  await page.getByRole('button', { name: 'Войти', exact: true }).click();
+  await page.locator('#admin-logout').waitFor({ state: 'visible' });
+}
+
+export async function blockNonLoopback(context) {
+  await context.route('**/*', route => {
+    const parsed = new URL(route.request().url());
+    return parsed.origin === base.origin || ['data:', 'blob:'].includes(parsed.protocol) ? route.continue() : route.abort();
+  });
 }

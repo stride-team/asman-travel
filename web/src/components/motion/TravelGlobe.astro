@@ -1,0 +1,126 @@
+---
+import { coordinates, origin, type Destination } from '../../scripts/asman-motion-coordinates';
+import { LAND } from '../../scripts/asman-motion-map';
+import '../../styles/asman-motion-globe.css';
+
+interface Props { lang?: 'ru' | 'ky' | 'en'; id?: string }
+const { lang = 'ru', id = 'travel-globe' } = Astro.props;
+const prefix = lang === 'en' ? '/en' : lang === 'ky' ? '/kg' : '';
+const copy = {
+  ru: {
+    eyebrow: 'Атлас путешествий', title: 'Один мир.', accent: 'Четыре пути.',
+    intro: 'От Средиземного моря до тропиков. Выбери направление и посмотри, что стоит там увидеть.',
+    choose: 'Выбор направления', detail: 'О направлении', all: 'Все направления',
+    visual: 'Схема направлений из Бишкека', disclaimer: 'Иллюстрация, не расписание рейсов',
+    origin: 'Бишкек', drag: 'Поверни глобус мышью', map: 'На плоскости', globe: 'Глобус 3D',
+    names: {turkey:'Турция', egypt:'Египет', asia:'Азия', europe:'Европа'},
+    descriptions: {
+      turkey:'От Средиземного моря до долин Каппадокии.',
+      egypt:'Красное море и пустынные пейзажи.',
+      asia:'Тропические острова и большие города.',
+      europe:'Новые города, побережья и длинные выходные.',
+    },
+  },
+  ky: {
+    eyebrow: 'Саякат атласы', title: 'Бир дүйнө.', accent: 'Төрт багыт.',
+    intro: 'Жер Ортолук деңизинен тропиктерге чейин. Багытты тандап, ал жакта эмнелерди көрүүгө болорун билиңиз.',
+    choose: 'Багытты тандоо', detail: 'Багыт тууралуу', all: 'Бардык багыттар',
+    visual: 'Бишкектен багыттардын схемасы', disclaimer: 'Бул сүрөттөлүш, учуу графиги эмес',
+    origin:'Бишкек', drag:'Глобусту чычкан менен буруңуз', map:'Карта', globe:'3D глобус',
+    names: {turkey:'Түркия', egypt:'Египет', asia:'Азия', europe:'Европа'},
+    descriptions: {
+      turkey:'Жер Ортолук деңизинен Каппадокиянын өрөөндөрүнө чейин.',
+      egypt:'Кызыл деңиз жана чөлдүн көрүнүштөрү.',
+      asia:'Тропикалык аралдар жана ири шаарлар.',
+      europe:'Жаңы шаарлар, жээктер жана узак дем алыш.',
+    },
+  },
+  en: {
+    eyebrow: 'Travel atlas', title: 'One world.', accent: 'Four directions.',
+    intro: 'From the Mediterranean to the tropics. Choose a destination to see what’s worth exploring.',
+    choose: 'Choose a destination', detail: 'Explore destination', all: 'All destinations',
+    visual: 'Illustrated directions from Bishkek', disclaimer: 'Illustration only, not a flight timetable',
+    origin:'Bishkek', drag:'Drag to rotate the globe', map:'2D map', globe:'3D globe',
+    names: {turkey:'Turkey', egypt:'Egypt', asia:'Asia', europe:'Europe'},
+    descriptions: {
+      turkey:'From the shores of the Mediterranean to the valleys of Cappadocia.',
+      egypt:'The Red Sea and desert landscapes.',
+      asia:'Tropical islands and big cities.',
+      europe:'New cities, coastlines and long weekends.',
+    },
+  },
+}[lang];
+const options = Object.keys(coordinates) as Destination[];
+const project = ({lat,lon}:{lat:number,lon:number}) => [(lon+15)*4.8,(72-lat)*405/84] as const;
+const start = project(origin);
+const hrefFor = (slug: Destination) => `${prefix}/destinations/${slug}/`;
+---
+<section id={id} class="asman-globe" data-asman-globe data-globe-mode="map" aria-labelledby={`${id}-title`}>
+  <div class="asman-globe__grid shell">
+    <div class="asman-globe__copy" data-asman-reveal>
+      <p class="eyebrow asman-globe__eyebrow">{copy.eyebrow}</p>
+      <h2 id={`${id}-title`}>{copy.title}<br /><em>{copy.accent}</em></h2>
+      <p>{copy.intro}</p>
+      <div hidden data-globe-controls>
+        <div class="asman-globe__places" role="group" aria-label={copy.choose}>
+          {options.map((slug, i) => (
+            <button type="button" data-globe-destination={slug} data-name={copy.names[slug]}
+              data-description={copy.descriptions[slug]} data-link={hrefFor(slug)} aria-pressed={i === 0 ? 'true' : 'false'}>
+              {copy.names[slug]}
+            </button>
+          ))}
+        </div>
+        <div class="asman-globe__result">
+          <p aria-live="polite" data-globe-description>{copy.names.turkey} · {copy.descriptions.turkey}</p>
+          <a data-globe-link href={hrefFor('turkey')}>{copy.detail}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+        </div>
+      </div>
+      <div class="asman-globe__fallback-links" data-globe-nojs>
+        {options.map(slug => <a href={hrefFor(slug)}>{copy.names[slug]}</a>)}
+        <a href={`${prefix}/destinations/`}>{copy.all}</a>
+      </div>
+    </div>
+    <figure class="asman-globe__visual">
+      <div class="asman-globe__stage" data-globe-stage>
+        <div class="asman-globe__view" data-globe-model aria-hidden="true"></div>
+        <svg class="asman-globe__map" viewBox="0 0 720 405" role="img" aria-label={copy.visual}>
+          <defs>
+            <pattern id={`${id}-grid`} patternUnits="userSpaceOnUse" width="24" height="24">
+              <path d="M24 0H0v24" fill="none" stroke="#bdcff6" stroke-opacity=".14" />
+            </pattern>
+            <pattern id={`${id}-dot`} patternUnits="userSpaceOnUse" width="5" height="5">
+              <circle cx="2.5" cy="2.5" r=".72" fill="#a9bde4" opacity=".57"/>
+            </pattern>
+          </defs>
+          <rect width="720" height="405" fill={`url(#${id}-grid)`}/>
+          <path d={LAND} fill={`url(#${id}-dot)`} fill-rule="evenodd" stroke="#a9bde4" stroke-opacity=".62" stroke-width=".8" />
+          <g fill="#fffefa">
+            <circle cx={start[0]} cy={start[1]} r="11" fill="none" stroke="#fffefa" stroke-opacity=".55"/>
+            <circle cx={start[0]} cy={start[1]} r="4.5"/>
+            <text x={start[0] + 12} y={start[1] - 13}>{copy.origin}</text>
+          </g>
+          {options.map((slug, i) => {
+            const [x,y] = project(coordinates[slug]);
+            const distance = Math.hypot(x - start[0], y - start[1]);
+            const d = `M${start[0]} ${start[1]} Q${(x + start[0]) / 2} ${Math.min(start[1], y) - 24 - distance / 5} ${x} ${y}`;
+            return <g class:list={['asman-globe__route', {'is-current':!i}]} data-globe-route={slug}>
+              <path d={d} fill="none" stroke="#ffc28d" stroke-width="2.6" stroke-dasharray="5 7" stroke-linecap="round"/>
+              <circle cx={x} cy={y} r="5.5" fill="#ffc28d"/>
+              <circle cx={x} cy={y} r="12" fill="none" stroke="#ffc28d" stroke-opacity=".62"/>
+              <text x={x} y={y + 31} text-anchor="middle">{copy.names[slug]}</text>
+            </g>;
+          })}
+        </svg>
+        <span class="asman-globe__cross asman-globe__cross--start" aria-hidden="true"></span>
+        <span class="asman-globe__cross asman-globe__cross--end" aria-hidden="true"></span>
+        <button type="button" data-globe-toggle hidden data-map={copy.map} data-model={copy.globe} class="asman-globe__toggle" aria-pressed="true">{copy.map}</button>
+        <span class="asman-globe__drag" data-globe-drag hidden aria-hidden="true">{copy.drag}</span>
+      </div>
+      <figcaption><span>{copy.disclaimer}</span><span>Natural Earth</span></figcaption>
+    </figure>
+  </div>
+</section>
+<script>
+  import { installAsmanMotion } from '../../scripts/asman-motion';
+  installAsmanMotion();
+</script>

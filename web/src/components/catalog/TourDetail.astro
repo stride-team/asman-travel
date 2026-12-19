@@ -1,48 +1,87 @@
 ---
 import '../../styles/travel-catalog.css';
+import { localeFromPath, withLocale, type Locale } from '../../i18n/routes';
+import { funnelCopy } from '../../i18n/funnel/copy';
+interface Props { locale?: Locale }
+const { locale = localeFromPath(Astro.url.pathname) } = Astro.props;
+const {copy:t} = funnelCopy(locale);
+const href = withLocale(locale);
 ---
-<div class="at-content at-detail" data-tour-detail>
-  <div class="at-shell at-crumbs"><a href="/">Главная</a><span aria-hidden="true">/</span><a href="/tours/">Каталог туров</a><span aria-hidden="true">/</span>Детали тура</div>
-  <noscript><div class="at-shell at-noscript"><h1>Детали тура</h1><p>Для проверки наличия предложения нужен JavaScript. <a href="/contacts/">Свяжитесь с Asman Travel</a>.</p></div></noscript>
-  <section class="at-shell at-detail-status" data-detail-status hidden>
-    <p class="at-kicker"><span>01</span> Каталог путешествий</p>
-    <h1 data-detail-status-title>Проверяем предложение</h1>
-    <p data-detail-status-text role="status" aria-atomic="true">Загружаем информацию из каталога.</p>
+<div class="at-content at-detail" data-tour-detail data-locale={locale}>
+  <div class="at-shell at-crumbs"><a href={href('/')}>{t.home}</a><span aria-hidden="true">/</span><a href={href('/tours/')}>{t.catalog}</a><span aria-hidden="true">/</span>{t.detail}</div>
+  <section class="at-shell at-detail-status" data-detail-status>
+    <p class="at-kicker"><span>01</span> {t.catalogKicker}</p>
+    <h1 data-detail-status-title>{t.detail}</h1>
+    <p data-detail-status-text role="status" aria-atomic="true" hidden>{t.loadingOffer}</p>
+    <noscript><p class="at-noscript">{t.detailJs} <a href={href('/contacts/')}>{t.contact}</a>.</p></noscript>
     <div class="at-actions">
-      <a class="at-btn at-btn--outline" href="/tours/">Вернуться в каталог</a>
-      <a class="at-btn at-btn--dark" href="/find/">Подобрать тур <span aria-hidden="true">→</span></a>
+      <a class="at-btn at-btn--outline" href={href('/tours/')}>{t.backCatalog}</a>
+      <a class="at-btn at-btn--dark" href={href('/trip-planner/')}>{t.request} <span aria-hidden="true">→</span></a>
     </div>
   </section>
   <article class="at-detail-body" data-detail-body hidden>
     <header class="at-shell at-detail-header">
       <div>
         <p class="at-kicker"><span>01</span> <span data-detail-destination></span></p>
-        <h1 data-detail-title></h1>
+        <div data-detail-title-slot></div>
         <p class="at-detail-summary" data-detail-summary hidden></p>
-        <a class="at-btn at-btn--dark" href="/find/" data-tour-inquiry>Обсудить этот тур <span aria-hidden="true">→</span></a>
+        {locale !== 'ru' && <p class="at-detail-note" data-source-language hidden>{t.sourceLanguage}</p>}
+        <div class="at-actions">
+          <a class="at-btn at-btn--dark" href={href('/trip-planner/')} data-tour-inquiry>{t.discuss} <span aria-hidden="true">→</span></a>
+          <button type="button" class="at-btn at-btn--outline" data-detail-save aria-pressed="false">{t.saveTour}</button>
+          <button type="button" class="at-btn at-btn--outline" data-detail-share>{t.share}</button>
+        </div>
+        <p class="at-detail-note" role="status" data-share-status hidden></p>
       </div>
       <figure class="at-head-visual" data-detail-picture hidden>
         <img src="/media/asia.webp" alt="" width="768" height="520" decoding="async" />
         <figcaption><span data-detail-caption></span></figcaption>
       </figure>
     </header>
+    <div class="at-shell at-detail-gallery" data-detail-gallery hidden></div>
     <div class="at-shell at-detail-columns">
       <section aria-labelledby="at-detail-about">
-        <p class="at-kicker"><span>02</span> Детали отдыха</p>
-        <h2 id="at-detail-about">О путешествии</h2>
+        <p class="at-kicker"><span>02</span> {t.holidayDetails}</p>
+        <h2 id="at-detail-about">{t.aboutTrip}</h2>
         <p class="at-description" data-detail-description></p>
+        <div class="at-detail-extra" data-detail-extras></div>
       </section>
       <section class="at-itinerary" aria-labelledby="at-itinerary-title">
-        <p class="at-kicker">МАРШРУТ / УСЛОВИЯ</p>
-        <h2 id="at-itinerary-title">Паспорт тура</h2>
+        <p class="at-kicker">{t.routeTerms}</p>
+        <h2 id="at-itinerary-title">{t.tourPassport}</h2>
         <dl data-detail-facts></dl>
         <p class="at-detail-price" data-detail-price></p>
-        <p class="at-detail-note">Наличие и итоговую стоимость уточнит менеджер. Заявка не является бронированием.</p>
-        <a class="at-btn at-btn--dark" href="/find/" data-tour-inquiry>Уточнить условия <span aria-hidden="true">→</span></a>
+        <p class="at-detail-note">{t.finalTerms}</p>
+        <a class="at-btn at-btn--dark" href={href('/trip-planner/')} data-tour-inquiry>{t.askTerms} <span aria-hidden="true">→</span></a>
       </section>
+    </div>
+    <section class="at-shell at-detail-related" data-related-tours hidden aria-labelledby="at-related-title">
+      <h2 id="at-related-title">{t.related}</h2>
+      <div class="at-tour-grid" data-related-list></div>
+    </section>
+    <div class="at-booking-strip">
+      <div class="at-shell at-booking-row">
+        <p data-sticky-price></p>
+        <a class="at-btn at-btn--dark" href={href('/trip-planner/')} data-tour-inquiry>{t.discuss} <span aria-hidden="true">→</span></a>
+      </div>
     </div>
   </article>
 </div>
+<style>
+  .at-detail-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr)); gap:.8rem; margin-block:0 clamp(1.5rem,4vw,4rem); }
+  .at-detail-gallery :global(img) { display:block; width:100%; height:auto; aspect-ratio:1.5; object-fit:cover; }
+  .at-detail-extra { margin-top:1.2rem; }
+  .at-detail-extra :global(h3) { font-size:1.3rem; margin-top:1.25rem; }
+  .at-detail-extra :global(p) { margin-top:.4rem; white-space:pre-line; }
+  .at-detail-related { padding-block:1rem clamp(2rem,5vw,5rem); }
+  .at-detail-related h2 { margin-bottom:1rem; font-size:clamp(1.8rem,4vw,3.5rem); }
+  .at-booking-strip { display:none; }
+  @media (max-width: 720px) {
+    .at-booking-strip { display:block; position:sticky; bottom:0; z-index:5; padding:.6rem 0 max(.6rem,env(safe-area-inset-bottom)); background:var(--at-white); border-top:1px solid var(--at-line); }
+    .at-booking-row { display:flex; align-items:center; justify-content:space-between; gap:.45rem .8rem; flex-wrap:wrap; }
+    .at-booking-row p { font-weight:720; overflow-wrap:anywhere; }
+  }
+</style>
 <script>
   import { mountTourDetail } from '../../scripts/travel-catalog';
   const boot = () => document.querySelectorAll<HTMLElement>('[data-tour-detail]').forEach(mountTourDetail);

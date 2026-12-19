@@ -36,6 +36,6 @@ describe('travel catalog logic', () => {
     expect(tourImage({...tour,image:'/media/approved-review.webp'})).toEqual({src:'/media/approved-review.webp',fromCatalog:true});
   });
   it('formats Russian plurals for nights', () => {
-    expect([1,2,5,11,22,null].map(describeNights)).toEqual(['1 ночь','2 ночи','5 ночей','11 ночей','22 ночи','']);
+    expect([1,2,5,11,22,null].map(n=>describeNights(n))).toEqual(['1 ночь','2 ночи','5 ночей','11 ночей','22 ночи','']);
   });
 });

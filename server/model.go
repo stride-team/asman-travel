@@ -19,24 +19,37 @@ var statuses = map[string]bool{"new": true, "in_progress": true, "contacted": tr
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 var phonePattern = regexp.MustCompile(`^\+?[0-9 ().-]+$`)
 
+type TourDetails struct {
+	Resort       string   `json:"resort"`
+	TravelStyle  string   `json:"travelStyle"`
+	HotelName    string   `json:"hotelName"`
+	RoomCategory string   `json:"roomCategory"`
+	FlightInfo   string   `json:"flightInfo"`
+	Includes     []string `json:"includes"`
+	Extras       []string `json:"extras"`
+	BookingTerms string   `json:"bookingTerms"`
+	Images       []string `json:"images"`
+}
+
 type Tour struct {
-	Slug          string  `json:"slug"`
-	Title         string  `json:"title"`
-	Region        string  `json:"region"`
-	Destination   string  `json:"destination"`
-	Summary       string  `json:"summary"`
-	Description   string  `json:"description"`
-	DepartureCity string  `json:"departureCity"`
-	DepartureDate *string `json:"departureDate"`
-	Nights        *int    `json:"nights"`
-	TravelersMax  *int    `json:"travelersMax"`
-	PriceAmount   *int64  `json:"priceAmount"`
-	PriceCurrency string  `json:"priceCurrency"`
-	PriceUnit     string  `json:"priceUnit"`
-	MealPlan      string  `json:"mealPlan"`
-	HotelStars    *int    `json:"hotelStars"`
-	Image         string  `json:"image"`
-	Hot           bool    `json:"hot"`
+	Slug          string       `json:"slug"`
+	Title         string       `json:"title"`
+	Region        string       `json:"region"`
+	Destination   string       `json:"destination"`
+	Summary       string       `json:"summary"`
+	Description   string       `json:"description"`
+	DepartureCity string       `json:"departureCity"`
+	DepartureDate *string      `json:"departureDate"`
+	Nights        *int         `json:"nights"`
+	TravelersMax  *int         `json:"travelersMax"`
+	PriceAmount   *int64       `json:"priceAmount"`
+	PriceCurrency string       `json:"priceCurrency"`
+	PriceUnit     string       `json:"priceUnit"`
+	MealPlan      string       `json:"mealPlan"`
+	HotelStars    *int         `json:"hotelStars"`
+	Image         string       `json:"image"`
+	Hot           bool         `json:"hot"`
+	Details       *TourDetails `json:"details,omitempty"`
 }
 
 type TourInput struct {
@@ -53,16 +66,22 @@ type AdminTour struct {
 }
 
 type LeadInput struct {
-	Name      string `json:"name"`
-	Phone     string `json:"phone"`
-	Region    string `json:"region"`
-	Budget    string `json:"budget"`
-	Dates     string `json:"dates"`
-	Travelers int    `json:"travelers"`
-	Consent   bool   `json:"consent"`
-	Comment   string `json:"comment"`
-	TourSlug  string `json:"tourSlug"`
-	Website   string `json:"website,omitempty"`
+	Name          string `json:"name"`
+	Phone         string `json:"phone"`
+	Region        string `json:"region"`
+	Budget        string `json:"budget"`
+	Dates         string `json:"dates"`
+	Travelers     int    `json:"travelers"`
+	DepartureCity string `json:"departureCity"`
+	Nights        *int   `json:"nights"`
+	Adults        int    `json:"adults"`
+	Children      int    `json:"children"`
+	TravelStyle   string `json:"travelStyle"`
+	Currency      string `json:"currency"`
+	Consent       bool   `json:"consent"`
+	Comment       string `json:"comment"`
+	TourSlug      string `json:"tourSlug"`
+	Website       string `json:"website,omitempty"`
 }
 type Lead struct {
 	LeadInput
@@ -73,9 +92,9 @@ type Lead struct {
 }
 
 type TourFilter struct {
-	Region, Query, City, DateFrom, DateTo, Currency, Sort, MealPlan string
-	Hot                                                             bool
-	MaxPrice, MinNights, MaxNights, Travelers, Stars, Page, Limit   int
+	Region, Query, City, DateFrom, DateTo, Currency, Sort, MealPlan, Resort, TravelStyle string
+	Hot                                                                                  bool
+	MaxPrice, MinNights, MaxNights, Travelers, Stars, Page, Limit                        int
 }
 
 func validSlug(s string) bool { return len(s) >= 2 && len(s) <= 80 && slugPattern.MatchString(s) }
@@ -192,12 +211,50 @@ func (v *TourInput) validate(now time.Time) map[string]string {
 		v.PriceCurrency = ""
 		v.PriceUnit = ""
 	}
+	if v.Details != nil {
+		d := v.Details
+		d.TravelStyle = strings.TrimSpace(d.TravelStyle)
+		if !validTravelStyle(d.TravelStyle) {
+			e["travelStyle"] = "Неизвестный тип отдыха."
+		}
+		for _, f := range []struct {
+			key       string
+			text      *string
+			max       int
+			multiline bool
+		}{
+			{"resort", &d.Resort, 120, false}, {"hotelName", &d.HotelName, 160, false}, {"roomCategory", &d.RoomCategory, 140, false},
+			{"flightInfo", &d.FlightInfo, 1000, true}, {"bookingTerms", &d.BookingTerms, 2000, true},
+		} {
+			*f.text = strings.TrimSpace(*f.text)
+			if !validText(*f.text, 0, f.max, f.multiline) {
+				e[f.key] = "Проверьте длину и символы поля."
+			}
+		}
+		for _, list := range []struct {
+			key    string
+			values []string
+			max    int
+		}{{"includes", d.Includes, 12}, {"extras", d.Extras, 12}, {"images", d.Images, 8}} {
+			if len(list.values) > list.max {
+				e[list.key] = "Слишком много элементов списка."
+			}
+			for i, raw := range list.values {
+				value := strings.TrimSpace(raw)
+				list.values[i] = value
+				if !validText(value, 1, 250, false) || (list.key == "images" && (!isLocalImage(value) || !strings.HasPrefix(value, "/media/"))) {
+					e[list.key] = "Проверьте значения списка."
+				}
+			}
+		}
+	}
+
 	return e
 }
 
 func (v *LeadInput) validate() map[string]string {
 	e := make(map[string]string)
-	for _, s := range []*string{&v.Name, &v.Phone, &v.Region, &v.Budget, &v.Dates, &v.Comment, &v.TourSlug, &v.Website} {
+	for _, s := range []*string{&v.Name, &v.Phone, &v.Region, &v.Budget, &v.Dates, &v.Comment, &v.TourSlug, &v.Website, &v.DepartureCity, &v.TravelStyle, &v.Currency} {
 		*s = strings.TrimSpace(*s)
 	}
 	if v.Region == "any" {
@@ -218,6 +275,25 @@ func (v *LeadInput) validate() map[string]string {
 	if v.Travelers < 1 || v.Travelers > 30 {
 		e["travelers"] = "Укажите число путешественников от 1 до 30."
 	}
+	if !validText(v.DepartureCity, 0, 100, false) {
+		e["departureCity"] = "Укажите город короче."
+	}
+	if v.Nights != nil && (*v.Nights < 1 || *v.Nights > 365) {
+		e["nights"] = "Укажите от 1 до 365 ночей."
+	}
+	if v.Adults != 0 || v.Children != 0 {
+		if v.Adults < 1 || v.Adults > 30 || v.Children < 0 || v.Children > 29 || v.Adults+v.Children != v.Travelers {
+			e["travelers"] = "Укажите число взрослых и детей: от 1 до 30 человек."
+		}
+	}
+	if !validTravelStyle(v.TravelStyle) {
+		e["travelStyle"] = "Неизвестный тип отдыха."
+	}
+	v.Currency = strings.ToUpper(v.Currency)
+	if v.Currency != "" && !priceCurrencies[v.Currency] {
+		e["currency"] = "Неизвестная валюта."
+	}
+
 	if !v.Consent {
 		e["consent"] = "Подтвердите согласие перед отправкой."
 	}
@@ -242,13 +318,29 @@ func (v *LeadInput) validate() map[string]string {
 	return e
 }
 
+func validTravelStyle(style string) bool {
+	switch style {
+	case "", "beach", "city", "family", "adventure", "wellness":
+		return true
+	default:
+		return false
+	}
+}
+
 func parseFilter(q url.Values) (f TourFilter, e map[string]string) {
 	e = make(map[string]string)
 	f = TourFilter{
 		Region: q.Get("region"), Query: strings.TrimSpace(q.Get("q")), City: strings.TrimSpace(q.Get("departureCity")),
 		DateFrom: q.Get("dateFrom"), DateTo: q.Get("dateTo"), Currency: strings.ToUpper(q.Get("currency")), Sort: q.Get("sort"),
-		MealPlan: strings.TrimSpace(q.Get("mealPlan")), Page: 1, Limit: 100,
+		MealPlan: strings.TrimSpace(q.Get("mealPlan")), Resort: strings.TrimSpace(q.Get("resort")), TravelStyle: strings.TrimSpace(q.Get("travelStyle")), Page: 1, Limit: 100,
 	}
+	if !validText(f.Resort, 0, 120, false) {
+		e["resort"] = "Укажите курорт короче."
+	}
+	if !validTravelStyle(f.TravelStyle) {
+		e["travelStyle"] = "Неизвестный тип отдыха."
+	}
+
 	if f.Region == "any" {
 		f.Region = ""
 	}

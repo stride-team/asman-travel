@@ -31,19 +31,21 @@ func knownCollection(c string) bool {
 }
 
 type Editorial struct {
-	Slug           string `json:"slug"`
-	Title          string `json:"title"`
-	Summary        string `json:"summary"`
-	Body           string `json:"body"`
-	Image          string `json:"image"`
-	SEOTitle       string `json:"seoTitle"`
-	SEODescription string `json:"seoDescription"`
+	Slug            string `json:"slug"`
+	Title           string `json:"title"`
+	Summary         string `json:"summary"`
+	Body            string `json:"body"`
+	Image           string `json:"image"`
+	SEOTitle        string `json:"seoTitle"`
+	SEODescription  string `json:"seoDescription"`
+	ContentLanguage string `json:"contentLanguage,omitempty"`
 }
 type EditorialInput struct {
 	Editorial
-	Source              string `json:"source"`
-	Published           bool   `json:"published"`
-	PermissionConfirmed bool   `json:"permissionConfirmed"`
+	Source              string                          `json:"source"`
+	Published           bool                            `json:"published"`
+	Translations        map[string]EditorialTranslation `json:"translations,omitempty"`
+	PermissionConfirmed bool                            `json:"permissionConfirmed"`
 }
 type AdminEditorial struct {
 	EditorialInput
@@ -74,9 +76,9 @@ func (a *app) editorialRoutes() {
 		a.api.HandleFunc("/"+collection, method("GET", func(w http.ResponseWriter, r *http.Request) { a.publicEditorial(w, r, collection, "") }))
 		a.api.HandleFunc("/"+collection+"/{slug}", method("GET", func(w http.ResponseWriter, r *http.Request) { a.publicEditorial(w, r, collection, r.PathValue("slug")) }))
 	}
-	a.api.HandleFunc("/admin/content/{collection}", a.admin(methods(map[string]http.HandlerFunc{"GET": a.adminEditorial, "POST": a.saveEditorial})))
-	a.api.HandleFunc("/admin/content/{collection}/{slug}", a.admin(methods(map[string]http.HandlerFunc{"GET": a.adminEditorial, "PUT": a.saveEditorial, "DELETE": a.deleteEditorial})))
-	a.api.HandleFunc("/admin/media", a.admin(methods(map[string]http.HandlerFunc{"GET": a.listMedia, "POST": a.uploadMedia})))
+	a.api.HandleFunc("/admin/content/{collection}", a.admin("editorial", methods(map[string]http.HandlerFunc{"GET": a.adminEditorial, "POST": a.saveEditorial})))
+	a.api.HandleFunc("/admin/content/{collection}/{slug}", a.admin("editorial", methods(map[string]http.HandlerFunc{"GET": a.adminEditorial, "PUT": a.saveEditorial, "DELETE": a.deleteEditorial})))
+	a.api.HandleFunc("/admin/media", a.admin("editorial", methods(map[string]http.HandlerFunc{"GET": a.listMedia, "POST": a.uploadMedia})))
 }
 func (v *EditorialInput) validate(c string) map[string]string {
 	e := make(map[string]string)
@@ -113,10 +115,20 @@ func (v *EditorialInput) validate(c string) map[string]string {
 			e["permissionConfirmed"] = "Подтвердите согласие клиента на публикацию."
 		}
 	}
+	v.ContentLanguage = ""
+	validateTranslations(v.Translations, e)
 	return e
 }
 func (a *app) publicEditorial(w http.ResponseWriter, r *http.Request, collection, slug string) {
 	p, ok := a.DB.(editorialStore)
+	lang := r.URL.Query().Get("lang")
+	if lang == "" {
+		lang = "ru"
+	}
+	if !knownEditorialLanguage(lang) {
+		writeErr(w, 422, "invalid_language", "Поддерживаются ru, ky или en.", map[string]string{"lang": "Неизвестный язык."})
+		return
+	}
 	if slug != "" {
 		if !ok || !validSlug(slug) {
 			writeErr(w, 404, "not_found", "Материал не найден.", nil)
@@ -127,7 +139,9 @@ func (a *app) publicEditorial(w http.ResponseWriter, r *http.Request, collection
 			a.dbFailure(w, "public_content", err)
 			return
 		}
-		writeJSON(w, 200, map[string]Editorial{"item": v.Editorial})
+		out := editorialForLang(v, lang)
+		w.Header().Set("Content-Language", out.ContentLanguage)
+		writeJSON(w, 200, map[string]Editorial{"item": out})
 		return
 	}
 	list := make([]Editorial, 0)
@@ -138,7 +152,7 @@ func (a *app) publicEditorial(w http.ResponseWriter, r *http.Request, collection
 			return
 		}
 		for _, v := range rows {
-			list = append(list, v.Editorial)
+			list = append(list, editorialForLang(v, lang))
 		}
 	}
 	writeJSON(w, 200, map[string][]Editorial{"items": list})
@@ -188,7 +202,7 @@ func (a *app) saveEditorial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in EditorialInput
-	if !decodeJSON(w, r, &in, 96*1024) {
+	if !decodeJSON(w, r, &in, 256*1024) {
 		return
 	}
 	if e := in.validate(c); len(e) > 0 {

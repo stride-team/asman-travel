@@ -1,0 +1,219 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TravelGlobe from './motion/TravelGlobe.astro';
+import AsmanArrow from './editorial/AsmanArrow.astro';
+import { home } from '../i18n/home';
+import { localizePath, type Locale } from '../i18n/routes';
+interface Props { locale?: Locale }
+const { locale = 'ru' } = Astro.props;
+const t = home[locale];
+const url = (path:string) => localizePath(path, locale);
+const regions = ['turkey','egypt','asia','europe'] as const;
+const services = ['trip-selection','hot-tours'] as const;
+const journal = [['hotel','europe'],['preparation','asia'],['budget','egypt']] as const;
+---
+<Layout title={t.title} description={t.description} locale={locale}>
+  <section class="cine" aria-labelledby="home-title" data-asman-hero>
+    <div class="cine-art" data-asman-hero-image data-asman-parallax>
+      <img src="/media/hero.webp" srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="100vw" width="1536" height="1024" alt="" fetchpriority="high" />
+      <svg class="flight-trail" viewBox="0 0 700 320" aria-hidden="true" fill="none"><path d="M25 280c180-240 375 54 620-245" stroke="currentColor" stroke-width="2" stroke-dasharray="6 10"/><circle cx="25" cy="280" r="5" fill="currentColor"/><path d="m653 29-8 29-8-10-13-6z" fill="currentColor"/></svg>
+    </div>
+    <div class="cine-inner shell">
+      <p class="eyebrow" data-asman-hero-text>{t.agency}</p>
+      <h1 id="home-title" data-asman-hero-text>{t.hero[0]}<br />{t.hero[1]}<br /><em>{t.hero[2]}</em></h1>
+      <p class="cine-copy" data-asman-hero-text>{t.heroText}</p>
+      <div class="cine-actions" data-asman-hero-text><a class="button cine-cta" data-asman-magnetic href={url('/trip-planner/')}>{t.plan} <AsmanArrow /></a><a href={url('/hot-tours/')}>{t.hot} <AsmanArrow /></a></div>
+    </div>
+    <p class="cine-credit">{t.caption}</p>
+    <form class="boarding shell" action={url('/trip-planner/')} method="get" aria-label={t.form}>
+      <label><span>{t.region}</span><select name="region"><option value="">{t.all}</option>{regions.map((slug,i)=><option value={slug}>{t.places[i][0]}</option>)}</select></label>
+      <label><span>{t.dates}</span><input name="dates" maxlength="120" placeholder={t.flexible} /></label>
+      <label><span>{t.guests}</span><select name="travelers"><option value="">{t.later}</option>{[1,2,3,4,5,6].map(n=><option value={n}>{n}</option>)}</select></label>
+      <label><span>{t.budget}</span><input name="budget" type="number" min="1" max="100000000" inputmode="numeric" placeholder={t.anyBudget} /></label>
+      <button class="button" type="submit">{t.go} <AsmanArrow /></button>
+    </form>
+  </section>
+  <section class="shell air-section" aria-labelledby="home-dest" data-asman-reveal>
+    <header class="air-title"><div><p class="eyebrow">{t.directions}</p><h2 id="home-dest">{t.destinationsTitle[0]} <em>{t.destinationsTitle[1]}</em></h2></div><p>{t.directionsText}</p></header>
+    <div class="air-destinations">
+      {regions.map((slug,i)=><a href={url(`/destinations/${slug}/`)}><figure><img src={`/media/${slug}.webp`} width="760" height="504" loading="lazy" decoding="async" alt="" /><figcaption><h3>{t.places[i][0]}</h3><p>{t.places[i][1]}</p></figcaption></figure><span aria-hidden="true"><AsmanArrow /></span></a>)}
+    </div>
+  </section>
+  <section class="air-wash" aria-labelledby="home-hot" data-asman-reveal>
+    <div class="shell air-section">
+      <header class="air-title"><div><p class="eyebrow">{t.hot}</p><h2 id="home-hot">{t.offersTitle[0]} <em>{t.offersTitle[1]}</em></h2></div><a class="button button--secondary" href={url('/hot-tours/')}>{t.hot} <AsmanArrow /></a></header>
+      <div class="offer-strip" data-home-offers data-lang={locale} data-details={t.details} data-price-ask={t.priceAsk} data-save={t.save} data-saved={t.saved} data-tour-prefix={url('/tours/')} aria-live="polite" hidden></div>
+      <p data-home-offers-empty class="offer-empty">{t.offersEmpty}</p>
+    </div>
+  </section>
+  <TravelGlobe lang={locale}/>
+  <section class="shell air-section" aria-labelledby="home-service" data-asman-reveal>
+    <header class="air-title"><div><p class="eyebrow">{t.services}</p><h2 id="home-service">{t.servicesTitle[0]} <em>{t.servicesTitle[1]}</em></h2></div><p>{t.servicesText}</p></header>
+    <div class="service-tabs">
+      <figure class="service-visual"><img class="service-image-selection" src="/media/asia.webp" width="760" height="504" loading="lazy" alt="" /><img class="service-image-offers" src="/media/turkey.webp" width="760" height="504" loading="lazy" alt="" /></figure>
+      <div class="service-list">
+        {services.map((slug,i)=><details class:list={['service-choice','service-'+slug]} name="home-service-details" open={i===0}><summary>{t.serviceItems[i][0]} <span aria-hidden="true">+</span></summary><p>{t.serviceItems[i][1]}</p><a href={url(`/services/${slug}/`)}>{t.more} <AsmanArrow /></a></details>)}
+      </div>
+    </div>
+  </section>
+  <section class="air-wash" aria-labelledby="home-why" data-asman-reveal><div class="shell air-section">
+    <header class="air-title"><div><p class="eyebrow">{t.why}</p><h2 id="home-why">{t.whyTitle[0]} <em>{t.whyTitle[1]}</em></h2></div></header>
+    <div class="air-principles">{t.whyItems.map(([heading,body])=><article><h3>{heading}</h3><p>{body}</p></article>)}</div>
+  </div></section>
+  <section class="shell air-section air-stories" aria-labelledby="home-stories" data-asman-reveal>
+    <figure><img src="/media/europe.webp" width="760" height="504" loading="lazy" alt="" /><figcaption>{t.caption}</figcaption></figure>
+    <div><p class="eyebrow">{t.stories}</p><h2 id="home-stories">{t.storiesTitle[0]} <em>{t.storiesTitle[1]}</em></h2><p>{t.storiesText}</p><a class="button button--secondary" href={url('/reviews/')}>{t.readReviews} <AsmanArrow /></a></div>
+  </section>
+  <section class="shell air-section air-journal" aria-labelledby="home-journal" data-asman-reveal>
+    <header class="air-title"><div><p class="eyebrow">{t.journal}</p><h2 id="home-journal">{t.journalTitle[0]} <em>{t.journalTitle[1]}</em></h2></div><a class="button button--secondary" href={url('/journal/')}>{t.seeJournal} <AsmanArrow /></a></header>
+    <div class="journal-grid">{journal.map(([slug, photo],i)=><a href={url(`/journal/${slug}/`)}><img src={`/media/${photo}.webp`} width="760" height="504" loading="lazy" alt="" /><h3><span>{t.journalLinks[i]}</span><AsmanArrow /></h3></a>)}</div>
+  </section>
+  <section class="air-close" aria-labelledby="home-close" data-asman-reveal><div class="shell air-section">
+    <h2 id="home-close">{t.closeTitle[0]} <em>{t.closeTitle[1]}</em></h2><p>{t.closeText}</p><div class="cine-actions"><a class="button cine-cta" data-asman-magnetic href={url('/trip-planner/')}>{t.plan} <AsmanArrow /></a><a href="https://www.instagram.com/asmantravel_jld/">{t.instagram} <AsmanArrow /></a></div>
+  </div></section>
+</Layout>
+
+<script>
+  function loadOffers() {
+    const row = document.querySelector<HTMLElement>('[data-home-offers]');
+    if (!row || row.dataset.ready) return;
+    row.dataset.ready='true';
+    const oldKey='asman-saved-tours-v1';
+    const format = new Intl.NumberFormat(row.dataset.lang || 'ru');
+    const acceptedImg = /^\/media\/(?:[a-z\d_-]+\/)*[a-z\d_.-]+\.(?:webp|jpe?g|png|avif)$/i;
+    const add = (parent:HTMLElement,tag:string,t?:string) => {const el=document.createElement(tag);if(t)el.textContent=t;parent.append(el);return el;};
+    const loadSaved=()=>{try {const v:unknown=JSON.parse(localStorage.getItem(oldKey)||'[]'); return new Set<string>(Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[]);}catch{return new Set<string>();}};
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      near.disconnect();
+      void fetch('/api/v1/tours?hot=true&limit=6',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():null).then(data=>{
+        if(!row.isConnected || !Array.isArray(data?.tours))return;
+        for(const item of data.tours.slice(0,6)){
+          if(!item||typeof item.title!=='string'||typeof item.slug!=='string'|| !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(item.slug))continue;
+          const card=add(row,'article');
+          if(typeof item.image==='string'&&acceptedImg.test(item.image)){
+            const img=document.createElement('img'); img.src=item.image; img.loading='lazy'; img.alt='';img.width=300;img.height=180;card.append(img);
+          }
+          add(card,'h3',item.title);
+          const facts=[item.destination,item.details?.hotelName,item.departureDate,item.mealPlan].filter(x=>typeof x==='string'&&x);
+          if(facts.length)add(card,'p',facts.join(' · '));
+          const price=Number.isSafeInteger(item.priceAmount)&&item.priceAmount>0&&['KGS','USD','EUR'].includes(item.priceCurrency)?format.format(item.priceAmount)+' '+item.priceCurrency:row.dataset.priceAsk;
+          add(card,'strong',price);
+          const links=add(card,'div');
+          const href=document.createElement('a');href.href=(row.dataset.tourPrefix||'/tours/')+encodeURIComponent(item.slug)+'/';href.textContent=row.dataset.details||'';links.append(href);
+          const save=document.createElement('button');save.type='button';
+          const paint=(on:boolean)=>{save.textContent=on?(row.dataset.saved||''):(row.dataset.save||'');save.setAttribute('aria-pressed',String(on));};
+          paint(loadSaved().has(item.slug));
+          save.addEventListener('click',()=>{const keys=loadSaved();if(keys.has(item.slug))keys.delete(item.slug);else if(keys.size<12)keys.add(item.slug);try{localStorage.setItem(oldKey,JSON.stringify([...keys]));paint(keys.has(item.slug));}catch{/* Storage unavailable */}});
+          links.append(save);
+        }
+        if(row.childElementCount){row.hidden=false;const placeholder=row.nextElementSibling;if(placeholder instanceof HTMLElement)placeholder.hidden=true;}
+      }).catch(()=>{/* explanatory fallback stays present */});
+    },{rootMargin:'300px'});
+    if(row.parentElement)near.observe(row.parentElement);
+    document.addEventListener('astro:before-swap',()=>near.disconnect(),{once:true});
+  }
+  loadOffers();
+  document.addEventListener('astro:page-load',loadOffers);
+</script>
+
+<style>
+.cine{position:relative;display:grid;overflow-x:clip;align-content:end;min-height:100svh;isolation:isolate;color:#fff;background:#082842;padding-top:clamp(7rem,12vh,10rem)}
+.cine-art{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.cine-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:52% 49%}
+.cine-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061d35ee 0%,#08263ba8 41%,#112e4c22 78%),linear-gradient(0deg,#061d35b8 0%,transparent 30%,transparent 80%,#04152650 100%)}
+.flight-trail{position:absolute;right:-3%;bottom:9%;width:min(69vw,59rem);color:#fff;opacity:.64;z-index:1;pointer-events:none}
+.flight-trail path:first-child{animation:passage 17s linear infinite}
+@keyframes passage{to{stroke-dashoffset:-160}}
+.cine-inner{padding-bottom:clamp(2rem,8vh,5rem)}
+.cine .eyebrow,.air-close .eyebrow{color:#d5f1fc;font-size:.79rem}
+.cine h1{font:800 clamp(3rem,8.9vw,9.7rem)/.88 var(--display);letter-spacing:-.077em;margin:.16em 0 .2em;text-wrap:balance}
+.cine h1 em{font:italic 550 .86em/.86 var(--serif);letter-spacing:-.063em;color:#fcdfab}
+.cine-copy{font-size:clamp(1rem,1.6vw,1.3rem);max-width:38ch;margin:0}
+.cine-actions{display:flex;align-items:center;gap:.8rem 1.5rem;flex-wrap:wrap;margin-top:1.2rem}
+.cine-actions a{min-height:44px;display:inline-flex;align-items:center;gap:.5em;font-weight:750}
+.cine-actions svg,.boarding svg,.air-section svg{width:1rem;height:1rem}
+.cine-actions .cine-cta{color:#142737;background:#ffb55d;border-color:#ffb55d}
+.cine a:focus-visible,.air-close a:focus-visible{outline-color:#ffc57a}
+.cine-credit{font:650 .72rem var(--mono);justify-self:end;margin:0 clamp(1rem,4vw,5rem) .6rem}
+.boarding{width:min(calc(100% - 2 * var(--gutter)),var(--shell));padding:.65rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;background:var(--white);color:var(--ink);align-items:center;border-top:3px solid #ff9b35;gap:0;margin-bottom:1.2rem}
+.boarding label{display:grid;min-width:0;border-inline-end:1px solid var(--line);padding:.5rem clamp(.55rem,1.4vw,1.3rem);font-size:.9rem}
+.boarding label span{font:800 .71rem var(--mono);text-transform:uppercase;letter-spacing:.04em;color:#495a6d}
+.boarding input,.boarding select{min-height:44px;width:100%;min-width:0;border:0;border-radius:0;color:#142737;background:transparent;font-weight:750}
+.boarding button{margin-inline-start:.7rem;justify-self:stretch}
+.air-section{padding-block:clamp(3.1rem,7.7vw,8.5rem)}
+.air-title{display:flex;align-items:end;justify-content:space-between;gap:1.2rem 3rem;margin-bottom:clamp(1.7rem,4vw,3.6rem)}
+.air-title>p{max-width:35ch;line-height:1.65;color:var(--muted);margin:0 0 .32rem}
+.air-section h2{font:780 clamp(2.65rem,5.8vw,6.3rem)/.91 var(--display);letter-spacing:-.072em;margin:0}
+.air-section h2 em{font:italic 580 1em/.87 var(--serif);color:#073c63;letter-spacing:-.055em}
+.air-destinations{display:grid;grid-template-columns:1.22fr .9fr .9fr 1fr;gap:clamp(.65rem,2vw,2rem);align-items:end}
+.air-destinations a{display:block;position:relative;text-decoration:none;min-width:0}
+.air-destinations figure{margin:0;display:grid}
+.air-destinations img{grid-area:1/1;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;transition:filter .4s,object-position .5s;filter:brightness(.92)}
+.air-destinations a:first-child img{aspect-ratio:4/4.5}
+.air-destinations a:nth-child(2) img{aspect-ratio:4/5.7}
+.air-destinations a:hover img{object-position:45% center;filter:brightness(1.06)}
+.air-destinations figcaption{padding:.75rem 1.6rem .35rem 0}
+.air-destinations h3,.journal-grid h3{margin:.2rem 0;font:800 clamp(1.15rem,2vw,2rem) var(--display);letter-spacing:-.05em}
+.air-destinations p{color:var(--muted);font-size:.85rem;margin:0}
+.air-destinations a>span{position:absolute;right:.25rem;bottom:clamp(1rem,2vw,2rem)}
+.air-wash{background:#e8f4f7}
+.offer-empty{margin:0;padding:1.4rem;border-block:1px solid #a9c3cf;color:#264457}
+.offer-strip:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min(23rem,90%),1fr);gap:1rem;overflow-x:auto;padding:1px 1px .65rem;scroll-snap-type:x proximity}
+.offer-strip :global(article){min-width:0;padding:1.2rem;background:var(--white);scroll-snap-align:start}
+.offer-strip :global(h3){margin:.45rem 0;overflow-wrap:anywhere}
+.offer-strip :global(img){width:100%;object-fit:cover;aspect-ratio:5/3}
+.offer-strip :global(article div){display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-top:.6rem}
+.offer-strip :global(article button){background:none;color:#073c63;border:1px solid #a9c3cf;border-radius:0;padding:.5rem}
+.service-tabs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,4vw,4rem);align-items:center}
+.service-visual{margin:0;display:grid;min-width:0}
+.service-visual img{grid-area:1/1;aspect-ratio:4/2.6;width:100%;object-fit:cover;transition:opacity .4s}
+.service-image-offers{opacity:0}
+.service-tabs:has(.service-hot-tours[open]) .service-image-offers,.service-tabs:has(.service-hot-tours:hover) .service-image-offers{opacity:1}
+.service-choice{border-block-start:1px solid var(--line);padding:.75rem 0}
+.service-choice:last-child{border-block-end:1px solid var(--line)}
+.service-choice summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font:800 clamp(1.15rem,2.5vw,2.2rem) var(--display);letter-spacing:-.04em;cursor:pointer}
+.service-choice summary span{margin-inline-end:.3rem;color:#073c63}
+.service-choice[open] summary span{transform:rotate(45deg)}
+.service-choice p{margin:.2rem 0 .7rem;color:var(--muted)}
+.service-choice a{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;font-weight:750;color:#073c63}
+.air-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3rem}
+.air-principles article{border-block-start:2px solid #60a4bc;padding:.8rem 0 0}
+.air-principles h3{font-size:clamp(1.25rem,3vw,2.1rem);margin:0;letter-spacing:-.055em}
+.air-principles p,.air-stories p{color:var(--muted);max-width:46ch}
+.air-stories{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(1rem,5vw,5rem);align-items:center}
+.air-stories figure{margin:0}
+.air-stories img{width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
+.air-stories figcaption{font-size:.72rem;color:var(--muted);margin-top:.5rem}
+.air-journal{padding-top:0}
+.journal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.7rem,2vw,2rem)}
+.journal-grid img{width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
+.journal-grid h3{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}.journal-grid h3 :global(svg){flex:none}.journal-grid a{text-decoration:none}
+.journal-grid a:hover h3{text-decoration:underline}
+.air-close{background:linear-gradient(90deg,#0b2745f5,#0d325098),url("/media/egypt.webp") center 49%/cover;color:#fff}
+.air-close .shell{padding-block:clamp(3.3rem,10vw,10rem)}
+.air-close h2{max-width:15ch}
+.air-close h2 em{color:#fcdfab}
+.air-close p{max-width:40ch}
+@media (max-width:780px){
+  .cine{min-height:100svh;padding-top:7.4rem}
+  .cine-art img{object-position:62% 50%}
+  .cine-art::after{background:linear-gradient(90deg,#061d35ce,#09294379),linear-gradient(0deg,#061d35b9,transparent)}
+  .cine h1{font-size:clamp(2.75rem,11vw,5.8rem);letter-spacing:-.067em}
+  .cine-inner{padding-bottom:2.35rem}
+  .flight-trail{bottom:30%;width:88vw;right:-17%;opacity:.49}
+  .boarding{grid-template-columns:1fr 1fr}
+  .boarding label:nth-child(even){border-inline-end:0}
+  .boarding label:nth-child(-n+2){border-block-end:1px solid var(--line)}
+  .boarding button{grid-column:1/-1;margin:.3rem}
+  .air-title{display:block}
+  .air-title>p,.air-title>.button{margin-top:1rem}
+  .air-destinations{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .air-destinations a:nth-child(n) img{aspect-ratio:4/4.8}
+  .air-stories{grid-template-columns:1fr}
+}
+.cine-inner,.cine-copy{min-width:0}
+@media (max-width:350px){.cine h1{font-size:clamp(2.1rem,10.7vw,2.45rem);overflow-wrap:anywhere}.flight-trail{right:0}}
+@media (max-width:540px){.service-tabs,.air-principles{grid-template-columns:1fr}.journal-grid{grid-template-columns:1fr}.journal-grid a{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:.75rem}.journal-grid h3{font-size:1.1rem}.air-section h2{font-size:clamp(2.45rem,10vw,4.25rem)}.cine-actions{gap:.6rem 1rem}}
+@media (prefers-reduced-motion:reduce){.flight-trail path:first-child{animation:none}.service-visual img,.air-destinations img{transition:none}}
+</style>

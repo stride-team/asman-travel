@@ -1,6 +1,7 @@
 ---
 import '../../styles/admin.css';
 import EditorialSections from '../../components/admin/EditorialSections.astro';
+import AccountSections from '../../components/admin/AccountSections.astro';
 ---
 
 <!doctype html>
@@ -32,32 +33,43 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
       </aside>
 
       <section id="admin-login" class="admin-panel admin-login" aria-labelledby="admin-login-title" hidden>
-        <h2 id="admin-login-title">Вход для редактора</h2>
-        <p>Токен выдаёт администратор сайта. Он не сохраняется и удаляется при выходе со страницы.</p>
-        <form id="admin-auth" method="post" autocomplete="off">
-          <label class="admin-field" for="admin-token">
-            <span>Токен доступа</span>
-            <input id="admin-token" type="password" required maxlength="512"
-              autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <h2 id="admin-login-title">Вход для сотрудников</h2>
+        <p>Используйте личный логин и пароль, которые выдал администратор.</p>
+        <form id="admin-auth" method="post">
+          <label class="admin-field" for="admin-username">
+            <span>Логин</span>
+            <input id="admin-username" name="username" autocomplete="username" required maxlength="40"
+              autocapitalize="none" spellcheck="false" />
+          </label>
+          <label class="admin-field" for="admin-password">
+            <span>Пароль</span>
+            <input id="admin-password" name="password" type="password" required maxlength="72" autocomplete="current-password" />
           </label>
           <button type="submit" class="admin-button">Войти</button>
         </form>
         <p id="admin-login-message" class="admin-message" role="status"></p>
       </section>
 
-      <section id="admin-cabinet" aria-label="Кабинет редактора" hidden>
+      <section id="admin-cabinet" aria-label="Кабинет сотрудника" hidden>
         <div class="admin-toolbar">
           <nav class="admin-tabs" aria-label="Разделы кабинета">
-            <button type="button" data-admin-tab="tours" aria-pressed="true" aria-controls="admin-tours">Предложения</button>
+            <button type="button" data-admin-tab="dashboard" aria-pressed="true" aria-controls="admin-dashboard">Сводка</button>
+            <button type="button" data-admin-tab="tours" aria-pressed="false" aria-controls="admin-tours">Предложения</button>
             <button type="button" data-admin-tab="leads" aria-pressed="false" aria-controls="admin-leads">Заявки</button>
             <button type="button" data-admin-tab="editorial" aria-pressed="false" aria-controls="admin-editorial">Материалы</button>
             <button type="button" data-admin-tab="media" aria-pressed="false" aria-controls="admin-media">Изображения</button>
+            <button type="button" data-admin-tab="users" aria-pressed="false" aria-controls="admin-users">Сотрудники</button>
+            <button type="button" data-admin-tab="settings" aria-pressed="false" aria-controls="admin-settings">Настройки</button>
+            <button type="button" data-admin-tab="account" aria-pressed="false" aria-controls="admin-account">Профиль</button>
           </nav>
-          <button id="admin-logout" type="button" class="admin-button admin-button--quiet">Выйти</button>
+          <div class="admin-user-actions">
+            <span id="admin-session-user" class="admin-muted"></span>
+            <button id="admin-logout" type="button" class="admin-button admin-button--quiet">Выйти</button>
+          </div>
         </div>
         <p id="admin-status" class="admin-message admin-global-message" role="status"></p>
 
-        <div id="admin-tours" class="admin-grid">
+        <div id="admin-tours" class="admin-grid" hidden>
           <section class="admin-panel admin-catalog" aria-labelledby="admin-catalog-title">
             <div class="admin-list-heading">
               <h2 id="admin-catalog-title" tabindex="-1">Предложения</h2>
@@ -69,8 +81,19 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
                 <span>Найти предложение</span>
                 <input id="admin-search" type="search" placeholder="Название, направление или код" autocomplete="off" />
               </label>
+              <label class="admin-field" for="admin-tour-filter">
+                <span>Статус предложения</span>
+                <select id="admin-tour-filter">
+                  <option value="">Все предложения</option>
+                  <option value="published">Опубликованные</option>
+                  <option value="draft">Черновики</option>
+                  <option value="expired">Срок истёк</option>
+                  <option value="hot">Горящие</option>
+                </select>
+              </label>
               <div id="admin-tour-list" class="admin-records" role="group" aria-label="Список предложений"></div>
               <p id="admin-tour-empty" class="admin-muted"></p>
+              <button id="admin-more-tours" class="admin-button admin-button--quiet" type="button" hidden>Показать ещё</button>
             </div>
           </section>
 
@@ -181,6 +204,59 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
               </fieldset>
 
               <fieldset class="admin-fields">
+                <legend>Подробности предложения</legend>
+                <p class="admin-help">Заполняйте только подтверждённые сведения. Поле можно оставить пустым.</p>
+                <div class="admin-form-grid">
+                  <label class="admin-field" for="admin-detail-resort">
+                    <span>Курорт</span>
+                    <input id="admin-detail-resort" name="resort" maxlength="120" />
+                  </label>
+                  <label class="admin-field" for="admin-detail-style">
+                    <span>Тип отдыха</span>
+                    <select id="admin-detail-style" name="travelStyle">
+                      <option value="">Не указан</option>
+                      <option value="beach">Пляжный</option>
+                      <option value="city">Городской</option>
+                      <option value="family">Семейный</option>
+                      <option value="adventure">Активный</option>
+                      <option value="wellness">Оздоровительный</option>
+                    </select>
+                  </label>
+                  <label class="admin-field" for="admin-detail-hotel">
+                    <span>Отель</span>
+                    <input id="admin-detail-hotel" name="hotelName" maxlength="160" />
+                  </label>
+                  <label class="admin-field" for="admin-detail-room">
+                    <span>Категория номера</span>
+                    <input id="admin-detail-room" name="roomCategory" maxlength="140" />
+                  </label>
+                  <label class="admin-field admin-wide" for="admin-detail-flight">
+                    <span>Условия перелёта</span>
+                    <textarea id="admin-detail-flight" name="flightInfo" rows="2" maxlength="1000"></textarea>
+                  </label>
+                  <label class="admin-field" for="admin-detail-includes">
+                    <span>Что входит</span>
+                    <textarea id="admin-detail-includes" name="includes" rows="3" maxlength="3024"></textarea>
+                    <small>По одному пункту на строку, максимум 12.</small>
+                  </label>
+                  <label class="admin-field" for="admin-detail-extras">
+                    <span>Что оплачивается отдельно</span>
+                    <textarea id="admin-detail-extras" name="extras" rows="3" maxlength="3024"></textarea>
+                    <small>По одному пункту на строку, максимум 12.</small>
+                  </label>
+                  <label class="admin-field admin-wide" for="admin-detail-booking">
+                    <span>Условия бронирования</span>
+                    <textarea id="admin-detail-booking" name="bookingTerms" rows="3" maxlength="2000"></textarea>
+                  </label>
+                  <label class="admin-field admin-wide" for="admin-detail-images">
+                    <span>Изображения галереи</span>
+                    <textarea id="admin-detail-images" name="images" rows="3" maxlength="2024"></textarea>
+                    <small>По одному пути /media/… на строку, максимум восемь.</small>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="admin-fields">
                 <legend>Публикация</legend>
                 <div class="admin-form-grid">
                   <label class="admin-field admin-wide" for="admin-source">
@@ -204,6 +280,7 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
               <p id="admin-editor-message" class="admin-message" role="status"></p>
               <div class="admin-actions">
                 <button id="admin-save" type="submit" class="admin-button">Сохранить черновик</button>
+                <button id="admin-preview-tour" type="button" class="admin-button admin-button--quiet">Предпросмотр</button>
                 <button id="admin-publish" type="submit" class="admin-button admin-button--outline">Опубликовать тур</button>
                 <button id="admin-unpublish" type="button" class="admin-button admin-button--outline" hidden>Снять с публикации</button>
                 <button id="admin-delete" type="button" class="admin-button admin-button--danger" hidden>Удалить тур</button>
@@ -220,9 +297,27 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
             </div>
             <button id="admin-refresh-leads" type="button" class="admin-button admin-button--quiet">Обновить</button>
           </div>
+          <label class="admin-field admin-lead-filter" for="admin-lead-filter">
+            <span>Статус обращения</span>
+            <select id="admin-lead-filter">
+              <option value="">Все обращения</option>
+              <option value="new">Новая</option>
+              <option value="in_progress">В работе</option>
+              <option value="contacted">Связались</option>
+              <option value="proposal">Предложение отправлено</option>
+              <option value="completed">Завершена</option>
+              <option value="cancelled">Отменена</option>
+            </select>
+          </label>
           <div id="admin-lead-list" class="admin-lead-list"></div>
           <p id="admin-lead-empty" class="admin-muted"></p>
+          <nav class="admin-actions admin-lead-pages" aria-label="Страницы заявок">
+            <button id="admin-prev-leads" type="button" class="admin-button admin-button--quiet" hidden>Назад</button>
+            <span id="admin-lead-page" class="admin-muted"></span>
+            <button id="admin-next-leads" type="button" class="admin-button admin-button--quiet" hidden>Дальше</button>
+          </nav>
         </section>
+        <AccountSections />
         <EditorialSections />
       </section>
     </main>
@@ -235,6 +330,18 @@ import EditorialSections from '../../components/admin/EditorialSections.astro';
           <button value="cancel" class="admin-button admin-button--outline" autofocus>Отмена</button>
           <button value="delete" class="admin-button admin-button--danger">Удалить</button>
         </div>
+      </form>
+    </dialog>
+
+    <dialog id="admin-tour-preview" class="admin-dialog admin-preview" aria-labelledby="admin-preview-title">
+      <p class="admin-eyebrow">Предпросмотр · не опубликован</p>
+      <h2 id="admin-preview-title"></h2>
+      <img id="admin-preview-image" alt="" width="600" height="338" hidden />
+      <p id="admin-preview-meta" class="admin-preview-meta"></p>
+      <p id="admin-preview-summary" class="admin-preview-text"></p>
+      <p id="admin-preview-description" class="admin-preview-text"></p>
+      <form method="dialog" class="admin-actions">
+        <button class="admin-button admin-button--outline" autofocus>Закрыть предпросмотр</button>
       </form>
     </dialog>
 

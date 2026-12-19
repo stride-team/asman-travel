@@ -5,12 +5,14 @@ import (
 	"strconv"
 )
 
-const editorialCols = "slug,title,summary,body,image,seo_title,seo_description,source,published,permission_confirmed,id,updated_at"
+const editorialCols = `slug,title,summary,body,image,seo_title,seo_description,source,published,permission_confirmed,id,updated_at,
+COALESCE((SELECT jsonb_object_agg(language,jsonb_build_object('title',title,'summary',summary,'body',body,
+'seoTitle',seo_title,'seoDescription',seo_description,'published',published)) FROM editorial_translations WHERE entry_id=editorial_entries.id), '{}'::jsonb)`
 const mediaCols = "id,name,public_id,content_type,width,height,created_at"
 
 func scanEditorial(v *AdminEditorial, r rowScanner) error {
 	return mapDBErr(r.Scan(&v.Slug, &v.Title, &v.Summary, &v.Body, &v.Image, &v.SEOTitle, &v.SEODescription,
-		&v.Source, &v.Published, &v.PermissionConfirmed, &v.ID, &v.UpdatedAt))
+		&v.Source, &v.Published, &v.PermissionConfirmed, &v.ID, &v.UpdatedAt, &v.Translations))
 }
 func (p *pgStore) ListEditorial(ctx context.Context, c string, publicOnly bool) ([]AdminEditorial, error) {
 	rows, err := p.pool.Query(ctx, "SELECT "+editorialCols+" FROM editorial_entries WHERE collection=$1 AND (NOT $2 OR published) ORDER BY updated_at DESC,id DESC LIMIT 200", c, publicOnly)
@@ -62,6 +64,25 @@ func (p *pgStore) SaveEditorial(ctx context.Context, c, oldSlug string, in Edito
 	}
 	if err != nil {
 		return v, err
+	}
+	if in.Translations != nil {
+		for _, lang := range []string{"ky", "en"} {
+			tr, exists := in.Translations[lang]
+			if !exists {
+				if _, err = tx.Exec(ctx, "DELETE FROM editorial_translations WHERE entry_id=$1 AND language=$2", v.ID, lang); err != nil {
+					return v, err
+				}
+				continue
+			}
+			if _, err = tx.Exec(ctx, `INSERT INTO editorial_translations(entry_id,language,title,summary,body,seo_title,seo_description,published)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+ON CONFLICT(entry_id,language) DO UPDATE SET title=excluded.title,summary=excluded.summary,body=excluded.body,
+seo_title=excluded.seo_title,seo_description=excluded.seo_description,published=excluded.published,updated_at=now()`,
+				v.ID, lang, tr.Title, tr.Summary, tr.Body, tr.SEOTitle, tr.SEODescription, tr.Published); err != nil {
+				return v, err
+			}
+		}
+		v.Translations = in.Translations
 	}
 	if err = writeAudit(ctx, tx, c, v.Slug, action, map[string]any{"entryId": v.ID, "previousSlug": oldSlug, "published": v.Published}); err != nil {
 		return v, err

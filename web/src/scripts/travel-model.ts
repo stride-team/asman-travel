@@ -1,3 +1,6 @@
+import type { Locale } from '../i18n/routes';
+import { FUNNEL_INTL, funnelCopy } from '../i18n/funnel/copy';
+
 export const REGIONS = {
   turkey: 'Турция',
   egypt: 'Египет',
@@ -29,6 +32,18 @@ export interface Tour {
   hotelStars: number | null;
   image: string;
   hot: boolean;
+  contentLanguage?: Locale;
+  details?: {
+    hotelName?: string;
+    resort?: string;
+    travelStyle?: string;
+    roomCategory?: string;
+    flightInfo?: string;
+    includes?: string[];
+    extras?: string[];
+    bookingTerms?: string;
+    images?: string[];
+  };
 }
 
 export function isRegion(value: unknown): value is Region {
@@ -53,31 +68,49 @@ export const toDate = (value: unknown) => {
   return Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== value ? null : date;
 };
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-export const dateLabel = (value: unknown) => {
+const dateLocale = { ru: 'ru-RU', ky: FUNNEL_INTL.ky, en: FUNNEL_INTL.en } as const;
+export const dateLabel = (value: unknown, locale: Locale = 'ru') => {
   const date = toDate(value);
-  return date ? dateFormat.format(date) : '';
+  return date ? new Intl.DateTimeFormat(dateLocale[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date) : '';
 };
-const numbers = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const currencyNames = { KGS: 'сом', USD: 'USD', EUR: 'EUR' } as const;
 
-export function tourPrice(tour: Tour) {
-  if (!Number.isFinite(tour.priceAmount) || typeof tour.priceAmount !== 'number' || tour.priceAmount <= 0 ||
-      !Object.prototype.hasOwnProperty.call(currencyNames, tour.priceCurrency)) return 'По запросу';
-  const unit = tour.priceUnit === 'person' ? ' / чел.' : tour.priceUnit === 'booking' ? ' / за тур' : '';
-  return `${numbers.format(tour.priceAmount)} ${currencyNames[tour.priceCurrency as keyof typeof currencyNames]}${unit}`;
+export const CURRENCIES = ['KGS', 'USD', 'EUR'] as const;
+export type Currency = typeof CURRENCIES[number];
+export const isCurrency = (value: unknown): value is Currency => typeof value === 'string' && CURRENCIES.some(code => code === value);
+
+export function numberLabel(value: number, locale: Locale = 'ru') {
+  return new Intl.NumberFormat(FUNNEL_INTL[locale], { maximumFractionDigits: 0 }).format(value);
 }
+
+export function currencyLabel(currency: Currency, locale: Locale = 'ru') {
+  return currency === 'KGS' ? funnelCopy(locale).copy.currencyKgs : currency;
+}
+
+export function tourPrice(tour: Tour, locale: Locale = 'ru') {
+  const t = funnelCopy(locale).copy;
+  if (typeof tour.priceAmount !== 'number' || !Number.isFinite(tour.priceAmount) || tour.priceAmount <= 0 || !isCurrency(tour.priceCurrency)) return t.noPrice;
+  const unit = tour.priceUnit === 'person' ? t.perPerson : tour.priceUnit === 'booking' ? t.perTour : '';
+  return `${numberLabel(tour.priceAmount, locale)} ${currencyLabel(tour.priceCurrency, locale)}${unit}`;
+}
+
+export function safeTourMedia(value: unknown): value is string {
+  // Render only locally served images to avoid third-party tracking.
+  return typeof value === 'string' && /^\/media\/(?:[a-z\d_-]+\/)*[a-z\d_.-]+\.(?:avif|webp|jpe?g|png)$/i.test(value);
+}
+
 export function tourImage(tour: Tour) {
-  // The renderer accepts only locally served media paths. Remote URLs, even if
-  // present in a CMS response, cannot load third-party tracking on this page.
-  const local = typeof tour.image === 'string' && /^\/media\/(?:[a-z\d_-]+\/)*[a-z\d_.-]+\.(?:avif|webp|jpe?g|png)$/i.test(tour.image);
-  return local ? { src: tour.image, fromCatalog: true } : { src: TOUR_FALLBACK[tour.region], fromCatalog: false };
+  if (safeTourMedia(tour.image)) return { src: tour.image, fromCatalog: true };
+  const first = Array.isArray(tour.details?.images) ? tour.details.images.find(safeTourMedia) : undefined;
+  return first ? { src: first, fromCatalog: true } : { src: TOUR_FALLBACK[tour.region], fromCatalog: false };
 }
-export function describeNights(value: unknown) {
+
+export function describeNights(value: unknown, locale: Locale = 'ru') {
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) return '';
+  if (locale === 'ky') return `${numberLabel(value, locale)} түн`;
+  if (locale === 'en') return `${numberLabel(value, locale)} ${value === 1 ? 'night' : 'nights'}`;
   const ten = value % 10;
   const hundred = value % 100;
-  return `${value} ${hundred >= 11 && hundred <= 14 ? 'ночей' : ten === 1 ? 'ночь' : ten >= 2 && ten <= 4 ? 'ночи' : 'ночей'}`;
+  return `${numberLabel(value, locale)} ${hundred >= 11 && hundred <= 14 ? 'ночей' : ten === 1 ? 'ночь' : ten >= 2 && ten <= 4 ? 'ночи' : 'ночей'}`;
 }
 
 export function add<K extends keyof HTMLElementTagNameMap>(

@@ -1,0 +1,44 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import {localizePath,type Locale} from '../../i18n/routes';
+interface Props { locale?:Locale }
+const {locale='ru'}=Astro.props;
+const t={
+ ru:{title:'Статья · Журнал Asman Travel',label:'Журнал Asman Travel', loading:'Загружаем статью…', unavailable:'Статья недоступна',back:'К журналу',description:'Опубликованные материалы журнала Asman Travel.'},
+ ky:{title:'Макала · Asman Travel журналы',label:'Asman Travel журналы', loading:'Макала жүктөлүүдө…', unavailable:'Макала жеткиликсиз',back:'Журналга кайтуу',description:'Asman Travel журналынын жарыяланган материалдары.'},
+ en:{title:'Article · Asman Travel journal',label:'Asman Travel journal',loading:'Loading article…', unavailable:'Article unavailable',back:'Back to journal',description:'Published articles from the Asman Travel journal.'},
+}[locale];
+---
+<Layout title={t.title} description={t.description} locale={locale} noindex>
+  <article class="shell story-page" data-journal-story data-locale={locale} data-unavailable={t.unavailable}>
+    <a class="story-back" href={localizePath('/journal/',locale)}>{t.back}</a>
+    <p class="eyebrow">{t.label}</p>
+    <h1 data-story-heading aria-live="polite">{t.loading}</h1>
+    <div data-story-body></div>
+    <noscript><p>{t.unavailable}</p></noscript>
+  </article>
+</Layout>
+<script>
+  import {formatCopy,readEntry} from '../../scripts/asman-editorial-feed';
+  const page=document.querySelector<HTMLElement>('[data-journal-story]');
+  const heading=page?.querySelector<HTMLElement>('[data-story-heading]');
+  const body=page?.querySelector<HTMLElement>('[data-story-body]');
+  if(page&&heading&&body){
+    const slug=location.pathname.match(/^\/(?:kg\/|en\/)?journal\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)?.[1];
+    const unavailable=()=>{heading.textContent=page.dataset.unavailable||'';};
+    if(slug&&slug!=='story'){
+      const lang=page.dataset.locale||'ru';
+      void fetch('/api/v1/articles/'+encodeURIComponent(slug)+'?lang='+lang,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)}).then(r=>r.ok?r.json():null).then(data=>{
+        const entry=readEntry(data?.item);
+        if(!entry||(lang!=='ru'&&entry.contentLanguage!==lang)){unavailable();return;}
+        heading.textContent=entry.title;document.title=entry.title+' · Asman Travel';
+        if(entry.summary&&entry.summary!==entry.body)formatCopy(body,entry.summary);
+        if(entry.image){const img=document.createElement('img');img.src=entry.image;img.alt='';img.width=760;img.height=504;body.append(img);}
+        if(entry.body)formatCopy(body,entry.body);
+      }).catch(unavailable);
+    }else unavailable();
+  }
+</script>
+<style>
+.story-page{padding-block:clamp(2.5rem,8vw,7rem);min-height:55vh}.story-back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:1.3rem;color:#073c63;font-weight:750}.story-page h1{font:800 clamp(2.7rem,6vw,6rem)/.94 var(--display);letter-spacing:-.067em;overflow-wrap:anywhere;max-width:19ch}.story-page [data-story-body]{max-width:70ch;color:var(--muted);font-size:1.08rem;line-height:1.7}.story-page :global(img){width:100%;height:auto;margin:.6rem 0}
+</style>

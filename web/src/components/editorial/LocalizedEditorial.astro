@@ -1,0 +1,203 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AsmanArrow from './AsmanArrow.astro';
+import AsmanPrompt from './AsmanPrompt.astro';
+import AsmanEditorialFeed from './AsmanEditorialFeed.astro';
+import { asmanChannels, regionKeys } from '../../data/asman-editorial';
+import { editorialCopy, articleSlugs, serviceSlugs, type ArticleSlug, type RegionKey, type ServiceSlug, type EditorialLocale } from '../../i18n/editorial-content';
+import { withLocale } from '../../i18n/routes';
+import { shellText } from '../../i18n/shell';
+import '../../styles/asman-editorial.css';
+
+type Page = 'about' | 'contacts' | 'destinations' | 'region' | 'journal' | 'article' | 'privacy' | 'reviews' | 'services' | 'service' | '404';
+interface Props { locale: EditorialLocale; page: Page; slug?: RegionKey | ArticleSlug | ServiceSlug }
+const { locale, page, slug } = Astro.props;
+const copy = editorialCopy[locale];
+const link = withLocale(locale);
+const shell = shellText[locale];
+const region = page === 'region' ? copy.regions[slug as RegionKey] : undefined;
+const article = page === 'article' ? copy.articles[slug as ArticleSlug] : undefined;
+const service = page === 'service' ? copy.servicePages[slug as ServiceSlug] : undefined;
+const articleImages: Record<ArticleSlug, string> = {
+  budget: '/media/turkey.webp', dates: '/media/europe.webp', packing: '/media/asia.webp',
+  hotel: '/media/egypt.webp', preparation: '/media/hero.webp',
+};
+const serviceImages: Record<ServiceSlug, string> = { 'trip-selection': '/media/hero.webp', 'hot-tours': '/media/egypt.webp' };
+const media = region ? `/media/${slug}.webp` : article ? articleImages[slug as ArticleSlug] : service ? serviceImages[slug as ServiceSlug] : '/media/hero.webp';
+const heads: Record<Page, { category: string; title: string; description: string }> = {
+  about: { category: copy.about, title: 'Asman Travel', description: copy.aboutContent.deck },
+  contacts: { category: copy.contacts, title: copy.contactsContent.title, description: copy.contactsContent.deck },
+  destinations: { category: copy.destinations, title: copy.destinationIndex.title, description: copy.destinationIndex.deck },
+  region: { category: region?.name ?? copy.destinations, title: region?.title ?? copy.destinationIndex.title, description: region?.intro ?? copy.destinationIndex.deck },
+  journal: { category: copy.journal, title: copy.journalIndex.title, description: copy.journalIndex.deck },
+  article: { category: article?.topic ?? copy.journal, title: article?.title ?? copy.journalIndex.title, description: article?.deck ?? copy.journalIndex.deck },
+  privacy: { category: copy.privacy, title: copy.privacyContent.title, description: copy.privacyContent.deck },
+  reviews: { category: copy.reviews, title: copy.reviewsContent.title, description: copy.reviewsContent.deck },
+  services: { category: copy.services, title: copy.serviceIndex.title, description: copy.serviceIndex.deck },
+  service: { category: copy.services, title: service?.title ?? copy.serviceIndex.title, description: service?.deck ?? copy.serviceIndex.deck },
+  '404': { category: copy.notFound, title: copy.missing.title, description: copy.missing.deck },
+};
+const head = heads[page];
+const trail = region ? [{ name: copy.destinations, href: '/destinations/' }] : article ? [{ name: copy.journal, href: '/journal/' }] : service ? [{ name: copy.services, href: '/services/' }] : [];
+const pageTitle = head.title === 'Asman Travel' ? `${copy.about} | Asman Travel` : `${head.title} | Asman Travel`;
+---
+<Layout {locale} title={pageTitle} description={head.description} image={media} noindex={page === '404' || page === 'reviews' || page === 'privacy'}>
+  <div class="asman-ed localized-ed">
+    <nav class="ed-breadcrumb shell" aria-label={copy.breadcrumb}>
+      <ol>
+        <li><a href={link('/')}>{shell.home}</a></li>
+        {trail.map(({ name, href }) => <li><a href={link(href)}>{name}</a></li>)}
+        <li aria-current="page">{region?.name ?? article?.title ?? service?.title ?? head.category}</li>
+      </ol>
+    </nav>
+    {page === '404' ? (
+      <section class="ed-missing shell">
+        <p class="ed-label">404 · Asman Travel</p>
+        <h1>{head.title}</h1>
+        <p class="ed-deck">{head.description}</p>
+        <a class="ed-action" href={link('/')}>{copy.missing.back}<span aria-hidden="true"><AsmanArrow /></span></a>
+      </section>
+    ) : (
+      <header class:list={['ed-head', 'shell', { 'ed-head-privacy': page === 'privacy' }]}>
+        <div><p class="ed-label">{head.category}</p><h1>{head.title}</h1></div>
+        <p class="ed-deck">{head.description}</p>
+      </header>
+    )}
+
+    {page === 'destinations' && (
+      <>
+        <section class="ed-gallery shell" aria-label={copy.destinations}>
+          {regionKeys.map((key, index) => (
+            <a class="ed-dest-card" href={link(`/destinations/${key}/`)}>
+              <div class="ed-dest-photo"><img src={`/media/${key}.webp`} alt="" decoding="async" loading={index < 2 ? 'eager' : 'lazy'} /></div>
+              <div class="ed-dest-bottom"><span class="ed-index">{String(index + 1).padStart(2, '0')}</span><div><h2>{copy.regions[key].name}</h2><p>{copy.regions[key].title}</p></div><span class="ed-arrow-box" aria-hidden="true"><AsmanArrow /></span></div>
+            </a>
+          ))}
+        </section>
+        <AsmanPrompt label={copy.plan} title={copy.aboutContent.question} description={copy.destinationIndex.note} action={copy.find} href={link('/trip-planner/')} />
+      </>
+    )}
+
+    {(region || page === 'about' || article || service) && (
+      <figure class:list={['ed-feature', 'shell', { 'ed-feature-about': page === 'about' }]}>
+        <div class="ed-feature-photo">
+          {media === '/media/hero.webp'
+            ? <img src={media} srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="(min-width: 85rem) 78rem, 92vw" alt="" fetchpriority="high" decoding="async" />
+            : <img src={media} alt="" fetchpriority="high" decoding="async" />}
+        </div>
+        <figcaption><span>{region?.name ?? article?.topic ?? 'Asman Travel JLD'}</span><span>{copy.illustration}</span></figcaption>
+      </figure>
+    )}
+
+    {region && (
+      <>
+        <section class="ed-intro shell">
+          <div><p class="ed-label">{copy.plan}</p><h2>{copy.start}</h2></div>
+          <div><p class="ed-deck">{region.invitation}</p><a class="ed-action ed-action-outline" href={link(`/tours/?region=${slug}`)}>{copy.offers}<span aria-hidden="true"><AsmanArrow /></span></a></div>
+        </section>
+        <section class="ed-facets shell" aria-label={copy.plan}>
+          {region.facets.map(([heading, ...body], index) => <article class="ed-facet"><span class="ed-index">{String(index + 1).padStart(2, '0')}</span><h2>{heading}</h2>{body.map(text => <p>{text}</p>)}</article>)}
+        </section>
+        <section class="ed-faq shell" aria-labelledby="locale-faq-title">
+          <h2 id="locale-faq-title">{copy.faq}</h2>
+          <div class="ed-faq-list">{region.faq.map(([question, ...answers]) => <details><summary>{question}</summary>{answers.map(answer => <p>{answer}</p>)}</details>)}</div>
+        </section>
+        <AsmanPrompt label={copy.mainAction} title={copy.find} description={region.invitation} action={copy.find} href={link(`/trip-planner/?region=${slug}`)} />
+        <section class="ed-related shell">
+          <h2>{copy.destinations}</h2>
+          <ul>{regionKeys.filter(key => key !== slug).map(key => <li><a href={link(`/destinations/${key}/`)}>{copy.regions[key].name}<span aria-hidden="true"><AsmanArrow /></span></a></li>)}</ul>
+        </section>
+      </>
+    )}
+
+    {page === 'about' && (
+      <>
+        {copy.aboutContent.sections.map(([heading, ...body]) => (
+          <section class="ed-intro shell"><div><p class="ed-label">{copy.plan}</p><h2>{heading}</h2></div><div>{body.map((text, index) => <p class={index === 0 ? 'ed-deck' : undefined}>{text}</p>)}</div></section>
+        ))}
+        <AsmanPrompt label={copy.mainAction} title={copy.aboutContent.question} description={copy.aboutContent.option} action={copy.find} href={link('/trip-planner/')} />
+      </>
+    )}
+
+    {page === 'contacts' && (
+      <section class="ed-contact shell" aria-label={copy.contactMethods}>
+        <div class="ed-contact-direct">
+          <p class="ed-label">{copy.mainAction}</p><h2>{copy.contactsContent.action}</h2><p>{copy.contactsContent.description}</p>
+          <a class="ed-action ed-action-light" href={link('/trip-planner/')}>{copy.contactsContent.openForm}<span aria-hidden="true"><AsmanArrow /></span></a>
+        </div>
+        <div class="ed-contact-links">
+          <div><p class="ed-label">{copy.message}</p><h2>Instagram</h2><p>@asmantravel_jld</p><a class="ed-action" href={asmanChannels.instagram}>{copy.profile}<span aria-hidden="true"><AsmanArrow /></span></a></div>
+          <div><p class="ed-label">{copy.directory}</p><h2>{shell.map}</h2><p>{copy.locationNote}</p><a class="ed-action" href={asmanChannels.gis}>{copy.listing}<span aria-hidden="true"><AsmanArrow /></span></a></div>
+        </div>
+      </section>
+    )}
+
+    {page === 'services' && (
+      <>
+        <section class="ed-service-list shell" aria-label={copy.services}>
+          {serviceSlugs.map((key, index) => <article><span class="ed-index">{String(index + 1).padStart(2, '0')}</span><div><h2>{copy.servicePages[key].title}</h2><p>{copy.servicePages[key].deck}</p><a class="ed-action" href={link(`/services/${key}/`)}>{copy.servicePages[key].title}<span aria-hidden="true"><AsmanArrow /></span></a></div><img src={serviceImages[key]} alt="" loading="lazy" decoding="async" /></article>)}
+        </section>
+        <section class="ed-process shell" aria-labelledby="locale-process-title"><div><p class="ed-label">{copy.mainAction}</p><h2 id="locale-process-title">{copy.serviceIndex.process}</h2></div><ol>{copy.serviceIndex.steps.map(step => <li>{step}</li>)}</ol></section>
+        <AsmanPrompt label={copy.plan} title={copy.find} description={copy.contactsContent.description} action={copy.find} href={link('/trip-planner/')} />
+      </>
+    )}
+
+    {service && (
+      <>
+        <article class="ed-prose shell" aria-label={service.title}>
+          {service.sections.map(([heading, ...body]) => <section><h2>{heading}</h2>{body.map(text => <p>{text}</p>)}</section>)}
+        </article>
+        <AsmanPrompt label={copy.mainAction} title={service.title} description={service.deck}
+          action={slug === 'hot-tours' ? copy.offers : copy.find} href={link(slug === 'hot-tours' ? '/hot-tours/' : '/trip-planner/')} />
+      </>
+    )}
+
+    {page === 'journal' && (
+      <>
+        <section class="ed-journal shell" aria-label={copy.journal}>
+          {articleSlugs.map((key, index) => {
+            const entry = copy.articles[key];
+            return <a class="ed-journal-entry" href={link(`/journal/${key}/`)}>
+              <div class="ed-journal-thumb"><img src={articleImages[key]} alt="" loading="lazy" decoding="async" /></div>
+              <span class="ed-index">{String(index + 1).padStart(2, '0')}</span>
+              <div><p class="ed-label">{entry.topic}</p><h2>{entry.title}</h2><p>{entry.deck}</p></div>
+              <span class="ed-arrow-box" aria-hidden="true"><AsmanArrow /></span>
+            </a>;
+          })}
+        </section>
+        <AsmanEditorialFeed kind="articles" exclude={[...articleSlugs]} {locale} heading={copy.journalIndex.latest} label={copy.journalIndex.latestLabel} />
+      </>
+    )}
+
+    {article && (
+      <>
+        <article class="ed-prose shell" aria-label={article.title}>
+          {article.sections.map(([heading, ...body]) => <section><h2>{heading}</h2>{body.map(text => <p>{text}</p>)}</section>)}
+        </article>
+        <section class="ed-related shell"><h2>{copy.journal}</h2><ul>{articleSlugs.filter(key => key !== slug).slice(0, 3).map(key => <li><a href={link(`/journal/${key}/`)}>{copy.articles[key].title}<span aria-hidden="true"><AsmanArrow /></span></a></li>)}</ul></section>
+      </>
+    )}
+
+    {page === 'reviews' && (
+      <>
+        <section class="ed-review shell">
+          <div class="ed-review-text"><p class="ed-label">{copy.reviewsContent.label}</p><h2>{copy.reviewsContent.source}</h2><a class="ed-action" href={asmanChannels.gis}>{copy.listing}<span aria-hidden="true"><AsmanArrow /></span></a></div>
+          <figure class="ed-review-image"><img src="/media/europe.webp" alt="" loading="lazy" decoding="async" /><figcaption>{copy.illustration}</figcaption></figure>
+        </section>
+        <AsmanEditorialFeed kind="reviews" {locale} heading={copy.reviewsContent.published} label={copy.reviews} />
+        <AsmanPrompt label={copy.mainAction} title={copy.find} description={copy.contactsContent.description} action={copy.find} href={link('/trip-planner/')} />
+      </>
+    )}
+
+    {page === 'privacy' && (
+      <article class="ed-prose shell" aria-label={copy.privacy}>
+        {copy.privacyContent.sections.map(([heading, ...body], index) => <section><h2>{heading}</h2>{body.map(text => <p>{text}</p>)}{index === copy.privacyContent.sections.length - 1 && <p><a href={link('/contacts/')}>{copy.contacts}</a></p>}</section>)}
+      </article>
+    )}
+  </div>
+</Layout>
+<style>
+  .localized-ed :is(.ed-head,.ed-missing,.ed-facet,.ed-journal-entry,.ed-prose) { overflow-wrap: anywhere; }
+  .localized-ed .ed-facet h2 { margin-block: .55rem .35rem; font-size: clamp(1.2rem, 1rem + .65vw, 1.6rem); }
+  .localized-ed .ed-journal-entry h2 { font-size: clamp(1.3rem, 2.2vw, 2.05rem); }
+</style>

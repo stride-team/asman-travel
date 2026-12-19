@@ -1,0 +1,35 @@
+---
+interface Props { locale?: 'ru' | 'ky' | 'en' }
+const { locale = 'ru' } = Astro.props;
+---
+{locale === 'ru' && <aside class="site-announcement" data-site-announcement hidden></aside>}
+
+<script>
+  async function updateAnnouncement() {
+    for (const box of document.querySelectorAll<HTMLElement>('[data-site-announcement]')) {
+      if (box.dataset.announcementLoaded) continue;
+      box.dataset.announcementLoaded = '1';
+      try {
+        const response = await fetch('/api/v1/site-settings', {
+          credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!response.ok) continue;
+        const data = await response.json().catch(() => null);
+        const copy = data?.settings?.announcementRu;
+        if (!box.isConnected || data?.settings?.announcementEnabled !== true || typeof copy !== 'string' || !copy.trim()) continue;
+        box.textContent = copy.trim();
+        box.hidden = false;
+      } catch {
+        // A public announcement is optional; the site remains fully usable without it.
+      }
+    }
+  }
+  void updateAnnouncement();
+  document.addEventListener('astro:page-load', () => void updateAnnouncement());
+</script>
+
+<style>
+  .site-announcement { padding: .65rem max(1rem, 5vw); text-align: center; color: #fff; background: #172944; font: 620 .9rem/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
+  .site-announcement[hidden] { display: none; }
+</style>
