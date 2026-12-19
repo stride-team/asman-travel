@@ -1,0 +1,1 @@
+import{n as e}from"./travel-catalog.DTfcAF7m.js";var t=()=>document.querySelectorAll(`[data-tour-detail]`).forEach(e);t(),document.addEventListener(`astro:page-load`,t);
