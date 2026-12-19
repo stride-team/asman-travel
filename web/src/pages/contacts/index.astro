@@ -1,0 +1,38 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import { asmanChannels } from "../../data/asman-editorial";
+---
+<AsmanEditorial title="Контакты" description="Свяжитесь с Asman Travel JLD в Instagram, оставьте заявку на сайте или откройте карточку компании в 2ГИС.">
+  <AsmanBreadcrumb current="Контакты" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Связаться с Asman Travel</p>
+      <h1>Давайте обсудим поездку</h1>
+    </div>
+    <p class="ed-deck">Спросите о направлении и датах. Если удобнее начать с формы, укажите бюджет и сколько человек едут.</p>
+  </header>
+  <section class="ed-contact shell" aria-label="Способы связи">
+    <div class="ed-contact-direct">
+      <p class="ed-label">Первый шаг</p>
+      <h2>Оставьте заявку на подбор</h2>
+      <p>Заполните несколько полей. Документы и платёжные данные для первого обращения не нужны.</p>
+      <a href="/find/" class="ed-action ed-action-light">Перейти к форме <span aria-hidden="true"><AsmanArrow /></span></a>
+    </div>
+    <div class="ed-contact-links">
+      <div>
+        <p class="ed-label">Сообщение</p>
+        <h2>Instagram</h2>
+        <p>Профиль агентства @asmantravel_jld.</p>
+        <a href={asmanChannels.instagram} class="ed-action">Открыть профиль <span aria-hidden="true"><AsmanArrow /></span></a>
+      </div>
+      <div>
+        <p class="ed-label">Справочник</p>
+        <h2>2ГИС</h2>
+        <p>Перед визитом уточните актуальный адрес и время работы в переписке.</p>
+        <a href={asmanChannels.gis} class="ed-action">Открыть карточку <span aria-hidden="true"><AsmanArrow /></span></a>
+      </div>
+    </div>
+  </section>
+</AsmanEditorial>

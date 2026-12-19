@@ -1,0 +1,35 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+import { travelRegions } from "../../data/asman-editorial";
+---
+<AsmanEditorial title="Направления" description="Турция, Египет, Азия и Европа: сравните форматы отдыха и выберите направление для следующего путешествия.">
+  <AsmanBreadcrumb current="Направления" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Путешествия по направлениям</p>
+      <h1>Куда полетим?</h1>
+    </div>
+    <p class="ed-deck">Города, в которых хочется гулять до вечера. Побережья, где можно не смотреть на часы. Выберите, какого отдыха вам сейчас не хватает.</p>
+  </header>
+  <section class="ed-gallery shell" aria-label="Выбрать направление">
+    {travelRegions.map((region) => (
+      <a class="ed-dest-card" href={`/destinations/${region.slug}/`}>
+        <div class="ed-dest-photo">
+          <img src={region.image} alt="" loading={Number(region.number) < 3 ? "eager" : "lazy"} fetchpriority={region.number === "01" ? "high" : "auto"} decoding="async" />
+        </div>
+        <div class="ed-dest-bottom">
+          <span class="ed-index">{region.number}</span>
+          <div>
+            <h2>{region.name}</h2>
+            <p>{region.title}</p>
+          </div>
+          <span class="ed-arrow-box" aria-hidden="true"><AsmanArrow /></span>
+        </div>
+      </a>
+    ))}
+  </section>
+  <AsmanPrompt title="Можно пока не решать" description="Расскажите, какой отдых нравится, на какие даты и бюджет рассчитываете. Необязательно выбирать страну заранее." />
+</AsmanEditorial>

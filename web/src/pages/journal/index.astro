@@ -1,0 +1,33 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanEditorialFeed from "../../components/editorial/AsmanEditorialFeed.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+import { asmanJournal } from "../../data/asman-editorial";
+---
+<AsmanEditorial title="Журнал путешествий" description="Памятки Asman Travel: как сравнить туры, выбрать даты и подготовиться к вылету.">
+  <AsmanBreadcrumb current="Журнал" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Полезное до вылета</p>
+      <h1>Журнал</h1>
+    </div>
+    <p class="ed-deck">Короткие памятки о вещах, которые легко упустить: цене целой поездки, времени в дороге и мелочах перед вылетом.</p>
+  </header>
+  <section class="ed-journal-list shell" aria-label="Статьи журнала">
+    {asmanJournal.map((entry) => (
+      <a class="ed-journal-entry" href={`/journal/${entry.slug}/`}>
+        <div class="ed-journal-thumb"><img src={entry.image} alt="" loading={entry.number === "01" ? "eager" : "lazy"} decoding="async" /></div>
+        <div>
+          <p class="ed-label">{entry.topic}</p>
+          <h2>{entry.title}</h2>
+          <p>{entry.deck}</p>
+        </div>
+        <span class="ed-arrow-box" aria-hidden="true"><AsmanArrow /></span>
+      </a>
+    ))}
+  </section>
+  <AsmanEditorialFeed kind="articles" exclude={asmanJournal.map((entry) => entry.slug)} />
+  <AsmanPrompt title="Перейдём от чтения к планам?" description="Расскажите, каким представляете свой отпуск." />
+</AsmanEditorial>

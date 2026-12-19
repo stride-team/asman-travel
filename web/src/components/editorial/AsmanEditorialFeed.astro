@@ -1,0 +1,22 @@
+---
+interface Props {
+  kind: "articles" | "reviews";
+  exclude?: string[];
+}
+const { kind, exclude = [] } = Astro.props;
+const isJournal = kind === "articles";
+const heading = isJournal ? "Новое в журнале" : "Отзывы путешественников";
+const id = `ed-cms-${kind}`;
+---
+<section class="ed-cms shell" data-editorial-feed={kind} data-editorial-exclude={exclude.join(" ")} hidden aria-labelledby={id}>
+  <p class="ed-label">{isJournal ? "Советы по планированию" : "Опыт поездок"}</p>
+  <h2 id={id}>{heading}</h2>
+  <div class="ed-cms-list" data-editorial-feed-list></div>
+</section>
+
+<script>
+  import { loadEditorialFeed } from "../../scripts/asman-editorial-feed";
+  document.querySelectorAll<HTMLElement>("[data-editorial-feed]").forEach((feed) => {
+    void loadEditorialFeed(feed);
+  });
+</script>

@@ -1,0 +1,139 @@
+---
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/golos-text';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = 'Asman Travel | Подбор туров · Кыргызстан',
+  description = 'Asman Travel поможет подобрать путешествие под твой бюджет. Турция, Египет, Азия и Европа.',
+  image = '/media/hero.webp',
+  noindex = false,
+} = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const locales = [ ['ru', '/'], ['ky', '/kg/'], ['en', '/en/'], ['x-default', '/'] ] as const;
+declare const __ASMAN_PREVIEW__: boolean;
+const preview = __ASMAN_PREVIEW__;
+const socialImage = Astro.site ? new URL(image, Astro.site) : image;
+const nav = [
+  { href: '/destinations/', text: 'Направления' },
+  { href: '/tours/', text: 'Туры' },
+  { href: '/services/', text: 'Услуги' },
+  { href: '/about/', text: 'О нас' },
+  { href: '/contacts/', text: 'Контакты' },
+];
+const social = [
+  { href: 'https://www.instagram.com/asmantravel_jld/', text: 'Instagram' },
+  { href: 'https://2gis.kg/bishkek/gallery/firm/70000001096954919?immersive=on', text: '2ГИС' },
+];
+const isCurrent = (href: string) => path === href.slice(0, -1) ? 'page' : path.startsWith(href) ? 'true' : undefined;
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f5f0" />
+    <link rel="icon" type="image/png" href="/media/logo.png" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical.toString()} />}
+    {path === '/' && Astro.site && locales.map(([lang, href]) => <link rel="alternate" hreflang={lang} href={new URL(href, Astro.site).toString()} />)}
+    {(noindex || preview) && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Asman Travel" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialImage.toString()} />
+    {canonical && <meta property="og:url" content={canonical.toString()} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">К содержимому</a>
+    <header class="site-header">
+      <div class="shell site-header__inner">
+        <a class="site-brand" href="/" aria-label="Asman Travel — главная">
+          <img src="/media/logo.webp" alt="" width="46" height="46" />
+          <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>ПОДБОР ТУРОВ · КЫРГЫЗСТАН</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Основная навигация">
+          {nav.map(({href, text}) => <a href={href} aria-current={isCurrent(href)}>{text}</a>)}
+        </nav>
+        <a class="button site-header__cta" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+        <details class="site-menu" id="site-menu">
+          <summary aria-label="Навигация сайта"><span>Меню</span><span aria-hidden="true" class="site-menu__mark"></span></summary>
+          <nav aria-label="Мобильная навигация" class="site-menu__panel">
+            <a href="/" aria-current={path === '/' ? 'page' : undefined}>Главная</a>
+            {nav.map(({href, text}) => <a href={href} aria-current={isCurrent(href)}>{text}</a>)}
+            <a href="/hot/" aria-current={isCurrent('/hot/')}>Горящие туры</a>
+            <a class="button" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="shell site-footer__inner">
+        <div class="site-footer__intro">
+          <a class="site-brand site-brand--footer" href="/" aria-label="Asman Travel — главная">
+            <img src="/media/logo.webp" alt="" width="58" height="58" loading="lazy" />
+            <span aria-hidden="true">ASMAN <span>TRAVEL</span><small>ПОДБОР ТУРОВ · КЫРГЫЗСТАН</small></span>
+          </a>
+          <p>Улетишь дешевле, чем думаешь.</p>
+        </div>
+        <nav aria-label="Разделы сайта">
+          <p class="eyebrow">Исследовать</p>
+          <a href="/destinations/">Направления</a>
+          <a href="/tours/">Каталог туров</a>
+          <a href="/hot/">Горящие туры</a>
+          <a href="/journal/">Журнал</a>
+        </nav>
+        <nav aria-label="Об агентстве и контакты">
+          <p class="eyebrow">Агентство</p>
+          <a href="/services/">Услуги</a>
+          <a href="/about/">О компании</a>
+          <a href="/reviews/">Отзывы</a>
+          <a href="/contacts/">Контакты</a>
+        </nav>
+        <div class="site-footer__connect">
+          <p class="eyebrow">На связи</p>
+          {social.map(({href, text}) => <a class="site-footer__social" href={href}>{text}<svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>)}
+          <a class="button button--secondary" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+        </div>
+        <div class="site-footer__bottom">
+          <span>© {new Date().getFullYear()} Asman Travel</span>
+          <nav class="site-footer__languages" aria-label="Кратко о нас на других языках">Обзор: <a href="/kg/" lang="ky" hreflang="ky">Кыргызча</a><a href="/en/" lang="en" hreflang="en">English</a></nav>
+          <a href="/privacy/">Политика конфиденциальности</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('#site-menu');
+  if (menu) {
+    const summary = menu.querySelector('summary');
+    const mq = matchMedia('(min-width: 64rem)');
+    const closeIfDesktop = () => { if (mq.matches) menu.open = false; };
+    mq.addEventListener('change', closeIfDesktop);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        summary?.focus();
+      }
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (event.target instanceof Node && menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.querySelectorAll('nav a').forEach(link => link.addEventListener('click', () => { menu.open = false; }));
+  }
+</script>

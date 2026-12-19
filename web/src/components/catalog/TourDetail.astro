@@ -1,0 +1,51 @@
+---
+import '../../styles/travel-catalog.css';
+---
+<div class="at-content at-detail" data-tour-detail>
+  <div class="at-shell at-crumbs"><a href="/">Главная</a><span aria-hidden="true">/</span><a href="/tours/">Каталог туров</a><span aria-hidden="true">/</span>Детали тура</div>
+  <noscript><div class="at-shell at-noscript"><h1>Детали тура</h1><p>Для проверки наличия предложения нужен JavaScript. <a href="/contacts/">Свяжитесь с Asman Travel</a>.</p></div></noscript>
+  <section class="at-shell at-detail-status" data-detail-status hidden>
+    <p class="at-kicker"><span>01</span> Каталог путешествий</p>
+    <h1 data-detail-status-title>Проверяем предложение</h1>
+    <p data-detail-status-text role="status" aria-atomic="true">Загружаем информацию из каталога.</p>
+    <div class="at-actions">
+      <a class="at-btn at-btn--outline" href="/tours/">Вернуться в каталог</a>
+      <a class="at-btn at-btn--dark" href="/find/">Подобрать тур <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <article class="at-detail-body" data-detail-body hidden>
+    <header class="at-shell at-detail-header">
+      <div>
+        <p class="at-kicker"><span>01</span> <span data-detail-destination></span></p>
+        <h1 data-detail-title></h1>
+        <p class="at-detail-summary" data-detail-summary hidden></p>
+        <a class="at-btn at-btn--dark" href="/find/" data-tour-inquiry>Обсудить этот тур <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="at-head-visual" data-detail-picture hidden>
+        <img src="/media/asia.webp" alt="" width="768" height="520" decoding="async" />
+        <figcaption><span data-detail-caption></span></figcaption>
+      </figure>
+    </header>
+    <div class="at-shell at-detail-columns">
+      <section aria-labelledby="at-detail-about">
+        <p class="at-kicker"><span>02</span> Детали отдыха</p>
+        <h2 id="at-detail-about">О путешествии</h2>
+        <p class="at-description" data-detail-description></p>
+      </section>
+      <section class="at-itinerary" aria-labelledby="at-itinerary-title">
+        <p class="at-kicker">МАРШРУТ / УСЛОВИЯ</p>
+        <h2 id="at-itinerary-title">Паспорт тура</h2>
+        <dl data-detail-facts></dl>
+        <p class="at-detail-price" data-detail-price></p>
+        <p class="at-detail-note">Наличие и итоговую стоимость уточнит менеджер. Заявка не является бронированием.</p>
+        <a class="at-btn at-btn--dark" href="/find/" data-tour-inquiry>Уточнить условия <span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+  </article>
+</div>
+<script>
+  import { mountTourDetail } from '../../scripts/travel-catalog';
+  const boot = () => document.querySelectorAll<HTMLElement>('[data-tour-detail]').forEach(mountTourDetail);
+  boot();
+  document.addEventListener('astro:page-load', boot);
+</script>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+/coverage/
+/artifacts/
+/tests/artifacts/
+/server/asman
+*.log
+.DS_Store
+
+/web/.prod-lighthouse/

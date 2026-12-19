@@ -1,0 +1,14 @@
+---
+interface Props {
+  current: string;
+  trail?: ReadonlyArray<{ label: string; href: string }>;
+}
+const { current, trail = [] } = Astro.props;
+---
+<nav class="ed-breadcrumb shell" aria-label="Хлебные крошки">
+  <ol>
+    <li><a href="/">Главная</a></li>
+    {trail.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+    <li aria-current="page">{current}</li>
+  </ol>
+</nav>

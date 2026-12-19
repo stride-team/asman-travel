@@ -1,0 +1,390 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const destinations = [
+  { slug: 'turkey', name: 'Турция', code: 'TR', note: 'От Средиземного моря до долин Каппадокии', x: 449, y: 155, d: 'M635 145 Q549 85 449 155' },
+  { slug: 'egypt', name: 'Египет', code: 'EG', note: 'Красное море и пустынные пейзажи', x: 437, y: 197, d: 'M635 145 Q523 109 437 197' },
+  { slug: 'asia', name: 'Азия', code: 'AS', note: 'Тропические острова и большие города', x: 737, y: 220, d: 'M635 145 Q728 134 737 220' },
+  { slug: 'europe', name: 'Европа', code: 'EU', note: 'Новые города, побережья и длинные выходные', x: 405, y: 113, d: 'M635 145 Q532 48 405 113' },
+] as const;
+---
+<Layout title="Asman Travel — подбор туров под твой бюджет" description="Улетишь дешевле, чем думаешь. Asman Travel подбирает туры в Турцию, Египет, Азию и Европу с учётом дат и бюджета.">
+  <section class="hero shell" aria-labelledby="hero-title">
+    <div class="hero__stage">
+      <div class="hero__copy">
+        <span class="hero__edition eyebrow"><span aria-hidden="true"></span> Турагентство · Кыргызстан</span>
+        <h1 id="hero-title">Улетишь<br />дешевле,<br /><em>чем думаешь.</em></h1>
+        <p>Подберём тур под твой бюджет. Начни с любимого направления или расскажи, каким видишь отдых.</p>
+        <div class="hero__actions">
+          <a class="button" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+          <a class="text-link" href="/hot/">Горящие туры <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+        </div>
+      </div>
+      <figure class="hero__media">
+        <img src="/media/hero.webp" srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="(max-width: 752px) 95vw, (max-width: 1510px) 61vw, 880px" width="1536" height="1024" alt="" fetchpriority="high" decoding="async" />
+        <svg class="hero__trail" aria-hidden="true" viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice">
+          <path d="M28 381C158 130 349 364 547 84" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 11"/>
+          <path d="M545 83l-8 21-6-7-8-2 22-12Z" fill="currentColor" />
+          <circle cx="28" cy="381" r="3" fill="currentColor" />
+        </svg>
+        <figcaption><span>Журнал путешествий / 01</span><span>Иллюстрация</span></figcaption>
+      </figure>
+    </div>
+    <form class="home-search" action="/find/" method="get" aria-label="Быстрый подбор тура">
+      <label>
+        <span class="eyebrow">Направление</span>
+        <select name="region" aria-label="Направление">
+          <option value="">Куда угодно</option>
+          {destinations.map(({slug, name}) => <option value={slug}>{name}</option>)}
+        </select>
+      </label>
+      <label>
+        <span class="eyebrow">Даты поездки</span>
+        <input name="dates" type="text" maxlength="120" placeholder="Гибкие" aria-label="Даты поездки" />
+      </label>
+      <label>
+        <span class="eyebrow">Туристы</span>
+        <select name="travelers" aria-label="Количество туристов">
+          <option value="">Уточним позже</option>
+          {[1, 2, 3, 4, 5, 6].map(count => <option value={count}>{count}</option>)}
+        </select>
+      </label>
+      <label>
+        <span class="eyebrow">Бюджет, сом</span>
+        <input name="budget" type="number" min="1" max="500000000" step="1" inputmode="numeric" placeholder="Любой" aria-label="Бюджет в сомах" />
+      </label>
+      <button class="button" type="submit">Продолжить <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+
+  <section class="destination-section shell" aria-labelledby="destinations-title">
+    <header class="section-header">
+      <div>
+        <p class="eyebrow section-index"><span>01</span> Направления</p>
+        <h2 id="destinations-title">Куда <em>полетим?</em></h2>
+      </div>
+      <p>Начни с места, которое давно хотелось увидеть. Или сравни четыре направления и найди своё.</p>
+    </header>
+    <div class="destination-grid">
+      {destinations.map(({slug, name, note, code}, index) => (
+        <a class:list={['destination', `destination--${slug}`]} href={`/destinations/${slug}/`}>
+          <div class="destination__image">
+            <img src={`/media/${slug}.webp`} alt="" width="760" height="504" loading="lazy" decoding="async" />
+            <span class="destination__index" aria-hidden="true">{String(index + 1).padStart(2, '0')} / {code}</span>
+          </div>
+          <div class="destination__caption">
+            <div><h3>{name}</h3><p>{note}</p></div>
+            <span class="destination__arrow" aria-hidden="true"><svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></span>
+          </div>
+        </a>
+      ))}
+    </div>
+    <p class="destination-section__note">Иллюстрации направлений</p>
+  </section>
+
+  <section class="atlas" aria-labelledby="atlas-title" data-atlas>
+    <div class="shell atlas__grid">
+      <div class="atlas__copy">
+        <p class="eyebrow section-index"><span>02</span> Атлас путешествий</p>
+        <h2 id="atlas-title">Один мир.<br /><em>Четыре пути.</em></h2>
+        <p>Выбери направление на схеме и посмотри, что стоит там увидеть.</p>
+        <div class="atlas__buttons" data-atlas-buttons hidden aria-label="Выбор направления">
+          {destinations.map(({slug, name, note}, index) => (
+            <button type="button" data-atlas-button={slug} data-name={name} data-note={note} aria-pressed={index === 0 ? 'true' : 'false'}>{name}</button>
+          ))}
+        </div>
+        <div class="atlas__result" data-atlas-result hidden>
+          <p data-atlas-description aria-live="polite">Турция: от Средиземного моря до долин Каппадокии.</p>
+          <a class="text-link" data-atlas-link href="/destinations/turkey/">О направлении <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+        </div>
+        <a class="text-link atlas__fallback" data-atlas-fallback href="/destinations/">Открыть направления <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+      </div>
+      <figure class="atlas__visual">
+        <svg viewBox="270 28 542 295" role="img" aria-labelledby="atlas-image-title atlas-image-desc">
+          <title id="atlas-image-title">Схема расположения направлений относительно Бишкека</title>
+          <desc id="atlas-image-desc">Схематическая карта Европы, Азии и северной Африки. Пунктир соединяет Бишкек с выбранным направлением.</desc>
+          <defs>
+            <pattern id="atlas-grid" patternUnits="userSpaceOnUse" width="16" height="16"><path d="M16 0H0v16" fill="none" stroke="#a4b7df" stroke-opacity=".16" stroke-width="1" /></pattern>
+            <pattern id="atlas-land" patternUnits="userSpaceOnUse" width="5" height="5"><circle cx="2.5" cy="2.5" r=".6" fill="#a4b7df" opacity=".65" /></pattern>
+          </defs>
+          <rect x="270" y="28" width="542" height="295" fill="url(#atlas-grid)" />
+          <g fill="url(#atlas-land)" stroke="#a4b7df" stroke-opacity=".6" stroke-width="1.1" stroke-linejoin="round">
+            <path d="M292 48l28 3 22 23-8 17-18 7-17-8-14-10-6-17Z" />
+            <path d="M385 75l11-15 17-2 10-18 13 5 11-7 26 5 10-10 37 7 21 11 25 2 28-8 22 8 24-12 17 9 21-6 29 10 14-7 15 12 33 4 23 15-12 17-21-3-13 17-25 5-3 22-9 19-26 14-6 19-18 20 7 15 9 14-2 13-13-12-6-19-15-12-16-2-17-12-14 9-8 28-12 21-6-11-10-26-7-11-20-8-14 8-13 14-22 1-14-24-20-17-11-16 5-12-17 2-14-1-16-8-18 10-19-1-3-14 8-12 8-8-5-8 9-6 4-15Z" />
+            <path d="M381 106l10-17 4 11-4 18-10 3-6-9Z" />
+            <path d="M369 122l5-11 5 0-4 11Z" />
+            <path d="M377 178l18-8 16 6 17 2 20 12 15 28 18 2-1 6-17 9-3 24-10 5-7 29-16 14-9-5-4-24-11-10 2-21-10-12-19-3-11-17-2-15Z" />
+            <path d="M480 269l5 16-10 16-6-3 4-23Z" />
+            <path d="M736 235l17 8 10 7 12-5-3 9-16-2-11-4Z" />
+            <path d="M760 216l8-13 6 10-3 15-5-6Z" />
+            <path d="M792 166l5-16 3-6 3 7-5 17-10 8Z" />
+            <path d="M768 275l17-10 15 4 15 13-3 22-11 6-19-6-19 1-3-12Z" />
+          </g>
+          <g class="atlas__origin" fill="#fffefa">
+            <circle cx="635" cy="145" r="8" fill="none" stroke="#fffefa" stroke-opacity=".64" />
+            <circle cx="635" cy="145" r="3.7" />
+            <text x="646" y="145" dy=".33em">Бишкек</text>
+          </g>
+          {destinations.map(({slug, name, d, x, y}, index) => (
+            <g class:list={['atlas__route', {'is-active': index === 0}]} data-atlas-route={slug}>
+              <path d={d} fill="none" stroke="#f6b486" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
+              <circle cx={x} cy={y} r="7" fill="#f6b486" />
+              <circle cx={x} cy={y} r="12" fill="none" stroke="#f6b486" stroke-opacity=".7" />
+              <text x={x - 14} y={y + 23} fill="#fffefa" text-anchor="middle">{name}</text>
+            </g>
+          ))}
+        </svg>
+        <figcaption><span>Карта направлений</span><span>Иллюстрация, не расписание рейсов</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="home-services shell" aria-labelledby="services-title">
+    <header class="section-header">
+      <div>
+        <p class="eyebrow section-index"><span>03</span> Услуги</p>
+        <h2 id="services-title">У отдыха<br /><em>есть план.</em></h2>
+      </div>
+      <p>Не нужно перебирать десятки предложений самому. Достаточно рассказать нам о датах, составе поездки и бюджете.</p>
+    </header>
+    <div class="service-rows">
+      <article class="service-row">
+        <p class="service-row__index">01 / ПЛАНИРУЕМ</p>
+        <div><h3>Подбор тура</h3><p>Сравним форматы отдыха с учётом твоих пожеланий. Можно начать, даже если направление ещё не выбрано.</p></div>
+        <a class="button button--secondary" href="/find/">Рассказать о поездке <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+      </article>
+      <article class="service-row">
+        <p class="service-row__index">02 / СОБИРАЕМСЯ</p>
+        <div><h3>Горящие туры</h3><p>Если даты гибкие, посмотри предложения на ближайшие вылеты. Актуальные условия уточняются перед бронированием.</p></div>
+        <a class="button button--secondary" href="/hot/">Смотреть предложения <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="home-close" aria-labelledby="close-title">
+    <div class="shell home-close__inner">
+      <div>
+        <p class="eyebrow section-index"><span>04</span> Идея для следующей поездки</p>
+        <h2 id="close-title">Горизонт ближе,<br /><em>чем кажется.</em></h2>
+      </div>
+      <div><p>Расскажи о путешествии, которое хочется. Подбор начнётся с твоих дат и бюджета.</p><a class="button" href="/find/">Подобрать тур <svg class="link-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
+      <svg viewBox="0 0 240 240" class="home-close__sun" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="120" cy="120" r="91" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="120" cy="120" r="67" fill="none" stroke="currentColor" stroke-width="1"/><path d="M12 120h216M120 12v216" stroke="currentColor" stroke-width="1"/></svg>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const atlas = document.querySelector<HTMLElement>('[data-atlas]');
+  if (atlas) {
+    const panel = atlas.querySelector<HTMLElement>('[data-atlas-buttons]');
+    const result = atlas.querySelector<HTMLElement>('[data-atlas-result]');
+    const fallback = atlas.querySelector<HTMLElement>('[data-atlas-fallback]');
+    const description = atlas.querySelector<HTMLElement>('[data-atlas-description]');
+    const anchor = atlas.querySelector<HTMLAnchorElement>('[data-atlas-link]');
+    const buttons = Array.from(atlas.querySelectorAll<HTMLButtonElement>('[data-atlas-button]'));
+    const paths = Array.from(atlas.querySelectorAll<SVGGElement>('[data-atlas-route]'));
+    if (panel && result && fallback && description && anchor && buttons.length) {
+      panel.hidden = false;
+      result.hidden = false;
+      fallback.hidden = true;
+      panel.addEventListener('click', event => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-atlas-button]') : null;
+        if (!button || !button.dataset.atlasButton || !button.dataset.name || !button.dataset.note) return;
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        const slug = button.dataset.atlasButton;
+        buttons.forEach(candidate => candidate.setAttribute('aria-pressed', String(candidate === button)));
+        paths.forEach(path => path.classList.toggle('is-active', path.dataset.atlasRoute === slug));
+        const note = button.dataset.note;
+        description.textContent = `${button.dataset.name}: ${note.charAt(0).toLocaleLowerCase('ru')}${note.slice(1)}.`;
+        anchor.href = `/destinations/${slug}/`;
+      });
+    }
+  }
+</script>
+<style>
+  .hero { margin-top: clamp(1.2rem, 3.2vw, 3rem); }
+  .hero__stage { display: grid; align-items: center; gap: 2rem; }
+  .hero__copy { position: relative; z-index: 1; padding-block: .45rem 0; }
+  .hero__edition { display: inline-flex; align-items: center; gap: .65rem; margin-bottom: 1.15rem; color: var(--blue); }
+  .hero__edition span { display: inline-block; border-radius: 50%; width: .62rem; height: .62rem; background: #ef964e; }
+  .hero h1 {
+    font: 720 clamp(3.05rem, 10vw, 5.1rem)/.9 var(--display);
+    letter-spacing: -.072em;
+    margin: 0 0 1.2rem;
+    color: var(--ink);
+  }
+  .hero h1 em, h2 em { color: var(--blue); font-family: var(--serif); font-weight: 500; letter-spacing: -.055em; }
+  .hero h1 em { white-space: nowrap; font-size: .91em; }
+  .hero__copy > p { margin: 0; max-width: 33ch; font-size: clamp(1rem, 1.42vw, 1.13rem); color: var(--muted); text-wrap: pretty; }
+  .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.25rem; margin-top: 1.45rem; }
+  .text-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; width: fit-content; font-weight: 660; font-size: .9rem; }
+  .text-link:hover { text-decoration-thickness: .13rem; }
+  .hero__media {
+    position: relative; width: 100%; min-width: 0; margin: 0;
+    aspect-ratio: 1.29; overflow: hidden; isolation: isolate;
+    background: #19636d linear-gradient(155deg, #527b93, #1c676f 57%, #3a8b87);
+  }
+  .hero__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 53% center; }
+  .hero__trail { position: absolute; pointer-events: none; inset: 1% 1% 3%; width: 98%; height: 96%; color: #fffefa; opacity: .74; }
+  .hero__trail path:first-child { animation: route-trace 2.35s var(--ease) both; }
+  @keyframes route-trace { from { stroke-dashoffset: 24; opacity: .12; } to { stroke-dashoffset: 0; opacity: 1; } }
+  .hero__media figcaption {
+    position: absolute; inset: auto 0 0; padding: .75rem .8rem .72rem;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem;
+    color: white; background: #101e39bd;
+    font: .62rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .045em;
+  }
+  .home-search {
+    position: relative; z-index: 2; background: var(--white);
+    border: 1px solid var(--line); border-top: 3px solid var(--blue);
+    margin-top: -1px; display: grid; align-items: stretch;
+    box-shadow: 0 12px 38px #1629570c;
+  }
+  .home-search label { min-width: 0; display: grid; align-content: center; padding: .7rem .82rem; border-bottom: 1px solid var(--line); }
+  .home-search label .eyebrow { color: var(--muted); letter-spacing: .075em; }
+  .home-search input, .home-search select {
+    min-height: 2.65rem; width: 100%; min-width: 0;
+    border: 1px solid transparent; color: var(--ink); font-weight: 640; font-size: 1rem;
+    padding-inline: .02rem; background: transparent;
+  }
+  .home-search input::placeholder { color: var(--ink); opacity: 1; }
+  .home-search input:focus-visible, .home-search select:focus-visible { outline-offset: 0; }
+  .home-search .button { margin: .7rem .82rem; }
+  .destination-section { padding-block: var(--section); }
+  .section-header { display: grid; align-items: end; gap: .4rem 2.2rem; margin-bottom: clamp(1.75rem, 4vw, 4rem); }
+  .section-index { display: flex; gap: .8rem; align-items: center; margin: 0 0 .8rem; color: var(--blue-deep); }
+  .section-index > span { padding: .2rem .43rem; font-family: var(--mono); border: 1px solid #9daac3; border-radius: 2rem; }
+  h2 {
+    font: 710 clamp(2.9rem, 7.2vw, 7rem)/.89 var(--display);
+    margin: 0; letter-spacing: -.067em;
+  }
+  .section-header > p, .atlas__copy > p:not(.eyebrow), .home-close__inner > div:nth-child(2) p {
+    margin: .58rem 0 0; max-width: 36ch; font-size: clamp(.99rem, 1.38vw, 1.12rem); color: var(--muted);
+    text-wrap: pretty;
+  }
+  .destination-section__note { margin: .72rem 0 0; color: var(--muted); font: .68rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+  .destination-grid { display: grid; gap: 1.7rem clamp(1.4rem, 4vw, 4rem); }
+  .destination { display: block; min-width: 0; text-decoration: none; }
+  .destination__image { position: relative; aspect-ratio: 1.35; overflow: hidden; background: #dce5ee; }
+  .destination__image img { width: 100%; height: 100%; object-fit: cover; transition: transform 560ms var(--ease); }
+  .destination--turkey .destination__image { background: #dac5ab; }
+  .destination--egypt .destination__image { background: #d9b184; }
+  .destination--asia .destination__image { background: #bfdad0; }
+  .destination--europe .destination__image { background: #c5d0d9; }
+  .destination:hover img, .destination:focus-visible img { transform: scale(1.035); }
+  .destination__index {
+    position: absolute; left: .7rem; top: .7rem; padding: .32rem .56rem;
+    font: 700 .68rem/1.4 var(--mono); letter-spacing: .065em; color: var(--blue-deep);
+    background: var(--white);
+  }
+  .destination__caption {
+    padding-block: .78rem 1rem; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: .7rem;
+  }
+  .destination__caption h3 {
+    margin: 0; font: 700 clamp(1.7rem, 4.2vw, 3.15rem)/1.05 var(--display);
+    letter-spacing: -.06em;
+  }
+  .destination__caption p { color: var(--muted); margin: .2rem 0 0; font-size: .91rem; }
+  .destination__arrow {
+    display: grid; place-items: center; flex: 0 0 2.8rem; aspect-ratio: 1;
+    font-size: 1.15rem; border: 1px solid #a6afc2; border-radius: 50%; color: var(--blue-deep);
+    transition: color 180ms var(--ease), background-color 180ms var(--ease);
+  }
+  .destination:hover .destination__arrow, .destination:focus-visible .destination__arrow { color: var(--white); background: var(--blue); }
+  .atlas {
+    padding-block: clamp(3.25rem, 7.5vw, 7.5rem);
+    background: #111f42; color: var(--white);
+  }
+  .atlas__grid { display: grid; gap: 2rem clamp(1.75rem, 4.5vw, 4rem); align-items: center; }
+  .atlas h2 { font-size: clamp(2.55rem, 5vw, 5.6rem); }
+  .atlas h2 em { color: #f6b486; white-space: nowrap; }
+  .atlas .section-index, .atlas__copy > p:not(.eyebrow) { color: #c9d5ee; }
+  .atlas__copy > p:not(.eyebrow) { margin-top: .95rem; }
+  .atlas :focus-visible { outline-color: #f6b486; }
+  .atlas__buttons { display: flex; flex-wrap: wrap; gap: .46rem; margin-top: 1.22rem; }
+  .atlas__buttons button {
+    min-height: 2.8rem; border: 1px solid #a0afd2; padding: .45rem .72rem; border-radius: 2rem;
+    color: var(--white); background: transparent; font-size: .875rem;
+  }
+  .atlas__buttons button:hover, .atlas__buttons button[aria-pressed="true"] { background: var(--white); color: #111f42; border-color: var(--white); }
+  .atlas__result { margin-top: .8rem; }
+  .atlas__result p { color: #e0e8fc; margin: 0; font-weight: 590; min-height: 3em; }
+  .atlas .text-link { color: #f6b486; }
+  .atlas__visual { margin: 0; min-width: 0; border: 1px solid #6b80ad; }
+  .atlas__visual svg { display: block; width: 100%; height: auto; }
+  .atlas__visual figcaption {
+    display: flex; flex-wrap: wrap; gap: .35rem 1rem; justify-content: space-between;
+    padding: .55rem .75rem; border-top: 1px solid #6b80ad; color: #d1dcf6;
+    font: .66rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .035em;
+  }
+  .atlas__origin, .atlas__route { font: 650 16px/1 var(--display); }
+  .atlas__route { opacity: 0; transition: opacity 300ms var(--ease); }
+  .atlas__route.is-active { opacity: 1; }
+  .atlas__route.is-active path { animation: route-trace 800ms var(--ease); }
+  .home-services { padding-block: var(--section); }
+  .service-row {
+    display: grid; align-items: center; gap: .42rem 1.4rem; padding: 1.35rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .service-row:last-child { border-bottom: 1px solid var(--line); }
+  .service-row__index { color: var(--blue); font: 650 .72rem/1.4 var(--mono); letter-spacing: .075em; margin: 0; }
+  .service-row h3 { margin: 0; font: 690 clamp(1.65rem, 4vw, 3.25rem)/1.06 var(--display); letter-spacing: -.06em; }
+  .service-row h3 + p { margin: .35rem 0 0; color: var(--muted); max-width: 56ch; text-wrap: pretty; }
+  .service-row .button { margin-block: .45rem 0; width: fit-content; }
+  .home-close { isolation: isolate; background: var(--blue-wash); overflow: hidden; }
+  .home-close__inner {
+    position: relative; display: grid; gap: 1.1rem 3rem; align-items: end;
+    padding-block: clamp(3rem, 6.5vw, 6rem);
+  }
+  .home-close h2 { font-size: clamp(2.65rem, 6.3vw, 6.5rem); }
+  .home-close__inner > div { position: relative; z-index: 1; }
+  .home-close__inner .button { margin-top: 1.2rem; }
+  .home-close__sun { position: absolute; color: #6681bb61; width: clamp(13rem, 33vw, 35rem); top: -48%; right: -1%; z-index: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__copy { animation: hero-enter 650ms var(--ease) both; }
+    .hero__media img { animation: hero-land 1.5s var(--ease) both; }
+    @keyframes hero-enter { from { opacity: .82; transform: translateY(.7rem); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes hero-land { from { transform: scale(1.04); } to { transform: scale(1); } }
+  }
+  @media (min-width: 22rem) {
+    .home-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-search label:nth-child(odd) { border-right: 1px solid var(--line); }
+    .home-search .button { grid-column: 1/-1; }
+  }
+  @media (min-width: 47rem) {
+    .hero__stage { grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: .9rem; }
+    .hero__media { aspect-ratio: 1.03; }
+    .hero__copy { padding-block: .8rem 2rem; }
+    .hero h1 { font-size: clamp(3.25rem, 6.48vw, 7.2rem); }
+    .hero__trail { inset: 0; width: 100%; height: 100%; }
+    .section-header { grid-template-columns: minmax(0, 1fr) minmax(14rem, 30%); }
+    .destination-grid { grid-template-columns: 1.1fr .9fr; }
+    .destination:nth-child(2n) { margin-top: 2.75rem; }
+    .destination:nth-child(3) { margin-left: 9%; }
+    .destination--egypt .destination__image { aspect-ratio: 1.55; }
+    .destination--asia .destination__image { aspect-ratio: 1.38; }
+    .destination--europe .destination__image { aspect-ratio: 1.15; }
+    .service-row { grid-template-columns: minmax(7rem, .27fr) minmax(0, 1fr) auto; padding-block: 1.7rem; }
+    .service-row .button { margin: 0; }
+  }
+  @media (min-width: 57rem) {
+    .hero__stage { grid-template-columns: minmax(0, 39%) minmax(0, 1fr); }
+    .hero__media { aspect-ratio: 1.37; min-height: 29rem; }
+    .hero__media figcaption { inset: 0 0 auto; }
+    .hero__edition { margin-bottom: clamp(1rem, 2vw, 2.3rem); }
+    .hero h1 { margin-bottom: clamp(1.2rem, 2.1vw, 2.4rem); }
+    .hero__actions { margin-top: 1.8rem; }
+    .home-search { width: min(100%, 66rem); margin-top: -1.1rem; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+    .home-search label, .home-search label:nth-child(odd) { border-bottom: 0; border-right: 1px solid var(--line); padding-inline: 1rem; }
+    .home-search .button { grid-column: auto; align-self: center; }
+    .atlas__grid { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
+    .home-close__inner { grid-template-columns: minmax(0, 1fr) minmax(14rem, 27%); }
+  }
+  @media (max-width: 21.99rem) {
+    .hero h1 { font-size: clamp(2.7rem, 13vw, 3.05rem); }
+    .hero__actions { gap: .45rem .8rem; }
+    .atlas h2 { font-size: 2.55rem; }
+    .hero__media figcaption { font-size: .58rem; }
+  }
+</style>

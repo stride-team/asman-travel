@@ -1,0 +1,113 @@
+<section id="admin-editorial" aria-label="Материалы сайта" hidden>
+  <div class="admin-grid">
+    <section class="admin-panel" aria-labelledby="admin-content-list-title">
+      <div class="admin-list-heading">
+        <h2 id="admin-content-list-title" tabindex="-1">Материалы</h2>
+        <button id="admin-refresh-content" class="admin-button admin-button--quiet" type="button">Обновить</button>
+      </div>
+      <div class="admin-stack">
+        <label class="admin-field" for="admin-collection">
+          <span>Раздел</span>
+          <select id="admin-collection">
+            <option value="articles">Статьи</option>
+            <option value="reviews">Отзывы</option>
+            <option value="destinations">Направления</option>
+            <option value="resorts">Курорты</option>
+            <option value="hotels">Отели</option>
+            <option value="services">Услуги</option>
+          </select>
+        </label>
+        <button id="admin-new-content" class="admin-button" type="button">Добавить материал</button>
+        <div id="admin-content-list" class="admin-records" role="group" aria-label="Список материалов"></div>
+        <p id="admin-content-empty" class="admin-muted"></p>
+      </div>
+    </section>
+    <section class="admin-panel" aria-labelledby="admin-content-title">
+      <div class="admin-editor-heading">
+        <h2 id="admin-content-title" tabindex="-1">Новый материал</h2>
+        <span id="admin-content-state" class="admin-tag">Не сохранён</span>
+      </div>
+      <p class="admin-help">После публикации материал доступен в API. На сайте его показывают страницы, подключённые к этому разделу.</p>
+      <form id="admin-content-form" method="post">
+        <fieldset class="admin-fields">
+          <legend>Материал</legend>
+          <div class="admin-form-grid">
+            <label class="admin-field" for="admin-content-name">
+              <span>Название *</span>
+              <input id="admin-content-name" name="title" required minlength="2" maxlength="120" />
+            </label>
+            <label class="admin-field" for="admin-content-slug">
+              <span>Код для ссылки *</span>
+              <input id="admin-content-slug" name="slug" required minlength="2" maxlength="80"
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label class="admin-field admin-wide" for="admin-content-summary">
+              <span>Краткое описание</span>
+              <textarea id="admin-content-summary" name="summary" rows="2" maxlength="500"></textarea>
+            </label>
+            <label class="admin-field admin-wide" for="admin-content-body">
+              <span>Текст материала</span>
+              <textarea id="admin-content-body" name="body" rows="6" maxlength="18000"></textarea>
+              <small>Обычный текст, без HTML-разметки.</small>
+            </label>
+            <label class="admin-field admin-wide" for="admin-content-image">
+              <span>Путь к фотографии</span>
+              <input id="admin-content-image" name="image" maxlength="250" placeholder="/media/..."
+                autocapitalize="none" spellcheck="false" />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="admin-fields">
+          <legend>Публикация</legend>
+          <div class="admin-form-grid">
+            <label class="admin-field" for="admin-content-seo-title">
+              <span>Заголовок для поиска</span>
+              <input id="admin-content-seo-title" name="seoTitle" maxlength="120" />
+            </label>
+            <label class="admin-field" for="admin-content-seo-description">
+              <span>Описание для поиска</span>
+              <input id="admin-content-seo-description" name="seoDescription" maxlength="250" />
+            </label>
+            <label class="admin-field admin-wide" for="admin-content-source">
+              <span>Подтверждающий источник</span>
+              <input id="admin-content-source" name="source" maxlength="500" />
+              <small>Обязателен для публикации. Источник видят только редакторы. Не вводите личные данные или пароли.</small>
+            </label>
+            <label id="admin-content-permission-row" class="admin-field admin-check admin-wide" for="admin-content-permission" hidden>
+              <input id="admin-content-permission" type="checkbox" name="permissionConfirmed" />
+              <span>Клиент разрешил публикацию отзыва</span>
+            </label>
+          </div>
+        </fieldset>
+        <p id="admin-content-message" class="admin-message" role="status"></p>
+        <div class="admin-actions">
+          <button id="admin-content-save" class="admin-button" type="submit">Сохранить черновик</button>
+          <button id="admin-content-publish" class="admin-button admin-button--outline" type="submit">Опубликовать материал</button>
+          <button id="admin-content-unpublish" class="admin-button admin-button--outline" type="button" hidden>Снять с публикации</button>
+          <button id="admin-content-delete" class="admin-button admin-button--danger" type="button" hidden>Удалить материал</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>
+
+<section id="admin-media" class="admin-panel" aria-labelledby="admin-media-title" hidden>
+  <div class="admin-list-heading">
+    <div>
+      <h2 id="admin-media-title" tabindex="-1">Изображения</h2>
+      <p class="admin-muted">Скопируйте путь и добавьте его в карточку тура или материала.</p>
+    </div>
+    <button class="admin-button admin-button--quiet" id="admin-refresh-media" type="button">Обновить</button>
+  </div>
+  <form id="admin-media-form" class="admin-media-form" method="post" enctype="multipart/form-data">
+    <label class="admin-field" for="admin-media-file">
+      <span>Фотография JPEG или PNG</span>
+      <input id="admin-media-file" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" required />
+      <small>Добавляйте только фото, которые можно показывать публично. До 4 МБ. Файл доступен по ссылке сразу после загрузки.</small>
+    </label>
+    <button class="admin-button" id="admin-media-upload" type="submit">Загрузить фото</button>
+  </form>
+  <p id="admin-media-message" class="admin-message" role="status"></p>
+  <div id="admin-media-list" class="admin-media-grid" role="group" aria-label="Загруженные фото"></div>
+  <p id="admin-media-empty" class="admin-muted"></p>
+</section>

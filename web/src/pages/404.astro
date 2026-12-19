@@ -1,0 +1,18 @@
+---
+import AsmanArrow from "../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../components/editorial/AsmanEditorial.astro";
+---
+<AsmanEditorial title="Страница не найдена" description="Эта страница недоступна. Вернитесь на главную или выберите направление путешествия." noindex={true}>
+  <section class="ed-missing shell">
+    <div class="ed-missing-number" aria-hidden="true">404</div>
+    <div>
+      <p class="ed-label">Страница не найдена</p>
+      <h1>Кажется, не туда свернули</h1>
+      <p class="ed-deck">Возможно, ссылка устарела. На главной и в разделе направлений можно начать заново.</p>
+      <div class="ed-row">
+        <a href="/" class="ed-action">На главную <span aria-hidden="true"><AsmanArrow /></span></a>
+        <a href="/destinations/" class="ed-action ed-action-outline">Направления <span aria-hidden="true"><AsmanArrow /></span></a>
+      </div>
+    </div>
+  </section>
+</AsmanEditorial>

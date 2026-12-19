@@ -1,0 +1,42 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+import { asmanJournal } from "../../data/asman-editorial";
+
+type Entry = (typeof asmanJournal)[number];
+interface Props {
+  entry: Entry;
+}
+export function getStaticPaths() {
+  return asmanJournal.map((entry) => ({ params: { article: entry.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+<AsmanEditorial title={entry.title} description={entry.deck} image={entry.image}>
+  <AsmanBreadcrumb current={entry.title} trail={[{ label: "Журнал", href: "/journal/" }]} />
+  <article class="shell">
+    <header class="ed-article-head">
+      <p class="ed-label">{entry.topic} / {entry.number}</p>
+      <h1>{entry.title}</h1>
+      <p class="ed-deck">{entry.deck}</p>
+    </header>
+    <figure class="ed-feature ed-journal-feature">
+      <div class="ed-feature-photo"><img src={entry.image} alt="" fetchpriority="high" decoding="async" /></div>
+      <figcaption><span>Журнал Asman Travel</span><span>Иллюстрация</span></figcaption>
+    </figure>
+    <div class="ed-prose ed-prose-article">
+      {entry.sections.map(({ title, prose, items }, index) => (
+        <section>
+          <p class="ed-index">{String(index + 1).padStart(2, "0")}</p>
+          <h2>{title}</h2>
+          <p>{prose}</p>
+          {items.length > 0 && <ul>{items.map((item) => <li>{item}</li>)}</ul>}
+        </section>
+      ))}
+      <a class="ed-action ed-action-outline" href="/journal/">К журналу <span aria-hidden="true"><AsmanArrow /></span></a>
+    </div>
+  </article>
+  <AsmanPrompt title="Нужна помощь с поездкой?" description="Напишите, на какие даты и бюджет рассчитываете. Необязательно знать точный маршрут." />
+</AsmanEditorial>

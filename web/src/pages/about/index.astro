@@ -1,0 +1,32 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+---
+<AsmanEditorial title="Об Asman Travel" description="Asman Travel JLD — турагентство с подбором путешествий под бюджет и публикацией актуальных горящих предложений.">
+  <AsmanBreadcrumb current="О компании" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">О турагентстве</p>
+      <h1>Asman Travel</h1>
+    </div>
+    <p class="ed-deck">Хороший отпуск начинается не с выбора отеля, а с вопроса: как вы хотите провести эти дни?</p>
+  </header>
+  <figure class="ed-feature ed-feature-about shell">
+    <div class="ed-feature-photo"><img src="/media/hero.webp" srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="(min-width: 85rem) 78rem, 92vw" alt="" fetchpriority="high" decoding="async" /></div>
+    <figcaption><span>Asman Travel JLD</span><span>Иллюстрация путешествия</span></figcaption>
+  </figure>
+  <section class="ed-intro shell">
+    <div>
+      <p class="ed-label">Наш подход</p>
+      <h2>Сначала ваш отпуск, потом варианты</h2>
+    </div>
+    <div>
+      <p class="ed-deck">Asman Travel JLD подбирает туры под ваш бюджет. На сайте можно начать с направления, посмотреть горящие предложения или описать поездку в форме, если вы пока не определились.</p>
+      <p>Даты, состав путешественников и то, без чего отпуск не получится, важнее длинного списка пожеланий. Начните с этих деталей, а наличие мест и условия конкретного предложения уточняйте перед бронированием.</p>
+      <a class="ed-action" href="/destinations/">Смотреть направления <span aria-hidden="true"><AsmanArrow /></span></a>
+    </div>
+  </section>
+  <AsmanPrompt title="Куда хочется отправиться?" description="Выберите направление или оставьте выбор открытым, если нужна помощь с идеями." />
+</AsmanEditorial>

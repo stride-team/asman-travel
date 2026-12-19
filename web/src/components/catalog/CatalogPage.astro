@@ -1,0 +1,98 @@
+---
+import '../../styles/travel-catalog.css';
+interface Props { hot?: boolean; }
+const { hot = false } = Astro.props;
+---
+<div class="at-content at-catalog" data-travel-catalog data-hot={String(hot)}>
+  <div class="at-shell at-crumbs"><a href="/">Главная</a><span aria-hidden="true">/</span>{hot ? 'Горящие туры' : 'Каталог туров'}</div>
+  <section class:list={['at-catalog-head', hot && 'at-catalog-head--hot']} aria-labelledby="at-catalog-heading">
+    <div class="at-shell at-head-grid">
+      <div class="at-head-copy">
+        <p class="at-kicker"><span>01</span> {hot ? 'Предложения с ближайшими датами' : 'Каталог путешествий'}</p>
+        <h1 id="at-catalog-heading">{hot ? 'Горящие туры' : 'Туры по миру'}<span aria-hidden="true">.</span></h1>
+        <p>{hot ? 'Смотрите выделенные агентством предложения. В каталоге только опубликованные варианты, срок которых ещё не истёк.' : 'От Средиземного моря до берегов Азии. Уточните направление, дату и бюджет или поручите подбор менеджеру.'}</p>
+        <nav class="at-catalog-nav" aria-label="Разделы каталога">
+          <a href="/tours/" aria-current={hot ? undefined : 'page'}>Все туры</a>
+          <a href="/hot/" aria-current={hot ? 'page' : undefined}>Горящие</a>
+        </nav>
+      </div>
+      <figure class="at-head-visual">
+        <img src={hot ? '/media/egypt.webp' : '/media/asia.webp'} width="768" height="520" alt="" fetchpriority="high" decoding="async" />
+        <figcaption>{hot ? 'Египет' : 'Азия'} <span>Иллюстрация направления</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="at-shell at-catalog-results" aria-labelledby="at-results-title">
+    <form class="at-filters" data-filters hidden novalidate>
+      <div class="at-filters-grid">
+        <label>Направление
+          <select name="region">
+            <option value="">Все направления</option>
+            <option value="turkey">Турция</option>
+            <option value="egypt">Египет</option>
+            <option value="asia">Азия</option>
+            <option value="europe">Европа</option>
+          </select>
+        </label>
+        <label>Вылет от
+          <input type="date" name="departure" />
+        </label>
+        <label>Туристы
+          <input type="number" name="travelers" min="1" max="30" step="1" inputmode="numeric" placeholder="Любое количество" />
+        </label>
+        <label>Цена до, сом
+          <input type="number" name="budget" min="1" max="999999999" step="1" inputmode="numeric" placeholder="Любая цена" />
+        </label>
+        <button type="submit" class="at-btn at-btn--dark">Применить</button>
+      </div>
+      <p class="at-filter-hint">Фильтр по цене показывает только предложения с опубликованной ценой в сомах.</p>
+      <p class="at-form-message" data-filter-error role="alert" hidden></p>
+    </form>
+    <div class="at-results-head">
+      <div>
+        <p class="at-kicker"><span>02</span> {hot ? 'Места и даты' : 'Выбирайте путешествие'}</p>
+        <h2 id="at-results-title">{hot ? 'Туры в подборке' : 'Предложения'}</h2>
+      </div>
+      <div class="at-results-tools" data-results-tools hidden>
+        <button type="button" class="at-save at-save--all" data-favorites-toggle aria-pressed="false">Избранное <span data-favorites-count aria-hidden="true">0</span></button>
+        <label class="at-sort">Сначала
+          <select name="sort" data-sort>
+            <option value="soonest">Ближайшие вылеты</option>
+            <option value="price">По цене в каждой валюте</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p class="at-results-count" data-results-count role="status" aria-atomic="true" hidden></p>
+    <noscript><p class="at-noscript">Для загрузки актуальных предложений нужен JavaScript. <a href="/contacts/">Свяжитесь с Asman Travel</a>, чтобы узнать варианты.</p></noscript>
+    <div class="at-state" data-catalog-state hidden>
+      <p class="at-kicker" data-state-kicker aria-hidden="true">ASMAN TRAVEL &nbsp;/&nbsp; КАТАЛОГ</p>
+      <h3 data-state-title></h3>
+      <p data-state-text></p>
+      <div class="at-actions">
+        <a class="at-btn at-btn--dark" href="/find/" data-empty-request>Подобрать тур <span aria-hidden="true">→</span></a>
+        <button class="at-btn at-btn--outline" type="button" data-clear hidden>Сбросить фильтры</button>
+        <button class="at-btn at-btn--outline" type="button" data-retry hidden>Повторить загрузку</button>
+      </div>
+    </div>
+    <div class="at-tour-grid" data-tour-list></div>
+    <div class="at-more">
+      <p class="at-form-message" data-more-error role="alert" hidden></p>
+      <button class="at-btn at-btn--outline" type="button" data-load-more hidden>Показать ещё</button>
+    </div>
+  </section>
+  <section class="at-shell at-next">
+    <div>
+      <p class="at-kicker"><span>03</span> Маршрут начинается с идеи</p>
+      <h2>Не уверены, куда?</h2>
+      <p>Расскажите о вашем отдыхе, а направление выберем вместе.</p>
+    </div>
+    <a class="at-btn at-btn--dark" href="/find/">Оставить заявку <span aria-hidden="true">→</span></a>
+  </section>
+</div>
+<script>
+  import { mountCatalog } from '../../scripts/travel-catalog';
+  const boot = () => document.querySelectorAll<HTMLElement>('[data-travel-catalog]').forEach(mountCatalog);
+  boot();
+  document.addEventListener('astro:page-load', boot);
+</script>

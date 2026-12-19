@@ -1,0 +1,19 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/asman-editorial.css";
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+}
+
+const { title, description, image, noindex = false } = Astro.props;
+const pageTitle = title.includes("Asman Travel") ? title : `${title} | Asman Travel`;
+---
+<Layout title={pageTitle} description={description} image={image} noindex={noindex}>
+  <div class="asman-ed">
+    <slot />
+  </div>
+</Layout>

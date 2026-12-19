@@ -1,0 +1,31 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanEditorialFeed from "../../components/editorial/AsmanEditorialFeed.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+import { asmanChannels } from "../../data/asman-editorial";
+---
+<AsmanEditorial title="Отзывы" description="Где посмотреть и оставить отзыв об Asman Travel JLD." noindex={true}>
+  <AsmanBreadcrumb current="Отзывы" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Опыт путешественников</p>
+      <h1>Отзывы</h1>
+    </div>
+    <p class="ed-deck">Откройте карточку Asman Travel в 2ГИС, чтобы прочитать или оставить отзыв.</p>
+  </header>
+  <section class="ed-review shell">
+    <div class="ed-review-text">
+      <p class="ed-label">Отзывы в первоисточнике</p>
+      <h2>Asman Travel в 2ГИС</h2>
+      <a class="ed-action" href={asmanChannels.gis}>Открыть карточку <span aria-hidden="true"><AsmanArrow /></span></a>
+    </div>
+    <figure class="ed-review-image">
+      <img src="/media/europe.webp" alt="" loading="lazy" decoding="async" />
+      <figcaption>Иллюстрация направления</figcaption>
+    </figure>
+  </section>
+  <AsmanEditorialFeed kind="reviews" />
+  <AsmanPrompt title="Есть вопрос по конкретному туру?" description="Посмотрите предложения или оставьте заявку: наличие, цену и детали поездки лучше уточнять отдельно." />
+</AsmanEditorial>

@@ -1,0 +1,20 @@
+{
+  "name": "asman-travel-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node browser.mjs",
+    "screenshots": "node browser.mjs --screenshots",
+    "test:api": "node api.mjs",
+    "test:flow": "node flow.mjs",
+    "test:cms": "node cms-flow.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.12.0",
+    "playwright": "1.66.1"
+  }
+}

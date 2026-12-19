@@ -1,0 +1,70 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+import { travelRegions, type TravelRegion } from "../../data/asman-editorial";
+
+export function getStaticPaths() {
+  return travelRegions.map((region) => ({ params: { region: region.slug }, props: { region } }));
+}
+interface Props {
+  region: TravelRegion;
+}
+const { region } = Astro.props;
+const href = `/tours/?region=${region.slug}`;
+const inquiry = `/find/?region=${region.slug}`;
+const more = travelRegions.filter((place) => place.slug !== region.slug);
+---
+<AsmanEditorial title={region.name} description={region.description} image={region.image}>
+  <AsmanBreadcrumb current={region.name} trail={[{ label: "Направления", href: "/destinations/" }]} />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Направление / {region.number}</p>
+      <h1>{region.name}</h1>
+    </div>
+    <p class="ed-deck">{region.title}</p>
+  </header>
+  <figure class="ed-feature shell">
+    <div class="ed-feature-photo"><img src={region.image} alt={region.imageAlt} fetchpriority="high" decoding="async" /></div>
+    <figcaption><span>Asman Travel</span><span>Иллюстрация направления</span></figcaption>
+  </figure>
+  <section class="ed-intro shell">
+    <div>
+      <p class="ed-label">Идея поездки</p>
+      <h2>С чего начать</h2>
+    </div>
+    <div>
+      <p class="ed-deck">{region.intro}</p>
+      <a class="ed-action" href={href}>Посмотреть туры <span aria-hidden="true"><AsmanArrow /></span></a>
+    </div>
+  </section>
+  <section class="ed-facets shell" aria-labelledby="formats">
+    <h2 id="formats">Форматы отдыха</h2>
+    {region.facets.map(({ title, copy }, index) => (
+      <article class="ed-facet">
+        <span class="ed-index">{String(index + 1).padStart(2, "0")}</span>
+        <h3>{title}</h3>
+        <p>{copy}</p>
+      </article>
+    ))}
+  </section>
+  <section class="ed-faq shell">
+    <div>
+      <p class="ed-label">До оформления</p>
+      <h2>Что стоит уточнить</h2>
+    </div>
+    <div class="ed-faq-list">
+      {region.questions.map(({ question, answer }) => (
+        <details><summary>{question}</summary><p>{answer}</p></details>
+      ))}
+    </div>
+  </section>
+  <AsmanPrompt title="Подберём вариант под вас" description={region.invitation} href={inquiry} />
+  <section class="ed-related shell" aria-labelledby="other-directions">
+    <h2 id="other-directions">Другие направления</h2>
+    <ul>
+      {more.map((place) => <li><a href={`/destinations/${place.slug}/`}><span>{place.name}</span><span aria-hidden="true"><AsmanArrow /></span></a></li>)}
+    </ul>
+  </section>
+</AsmanEditorial>

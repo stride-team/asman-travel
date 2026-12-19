@@ -1,0 +1,21 @@
+---
+import AsmanArrow from "./AsmanArrow.astro";
+interface Props {
+  label?: string;
+  title: string;
+  description: string;
+  href?: string;
+  action?: string;
+}
+const { label = "Следующий шаг", title, description, href = "/find/", action = "Подобрать тур" } = Astro.props;
+---
+<aside class="ed-prompt shell">
+  <div class="ed-prompt-inner">
+    <div>
+      <p class="ed-label">{label}</p>
+      <h2>{title}</h2>
+      <p>{description}</p>
+    </div>
+    <a class="ed-action ed-action-light" href={href}>{action}<span aria-hidden="true"><AsmanArrow /></span></a>
+  </div>
+</aside>

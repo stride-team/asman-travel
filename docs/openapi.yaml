@@ -1,0 +1,421 @@
+openapi: 3.1.0
+info:
+  title: Asman Travel
+  version: 1.0.0
+  description: Same-origin catalog, tour enquiries and operator API.
+servers:
+  - url: /api/v1
+paths:
+  /config:
+    get:
+      summary: Check whether the site can persist enquiries
+      responses:
+        '200':
+          description: Configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [leadsEnabled]
+                properties:
+                  leadsEnabled: {type: boolean}
+  /tours:
+    get:
+      summary: List currently published offers
+      parameters:
+        - {in: query, name: region, schema: {$ref: '#/components/schemas/Region'}}
+        - {in: query, name: q, schema: {type: string}}
+        - {in: query, name: hot, schema: {type: boolean}}
+        - {in: query, name: departureCity, schema: {type: string}}
+        - {in: query, name: dateFrom, schema: {type: string, format: date}}
+        - {in: query, name: dateTo, schema: {type: string, format: date}}
+        - {in: query, name: nightsMin, schema: {type: integer, minimum: 1, maximum: 365}}
+        - {in: query, name: nightsMax, schema: {type: integer, minimum: 1, maximum: 365}}
+        - {in: query, name: travelers, schema: {type: integer, minimum: 1, maximum: 30}}
+        - {in: query, name: hotelStars, schema: {type: integer, minimum: 1, maximum: 5}}
+        - {in: query, name: mealPlan, schema: {type: string}}
+        - {in: query, name: currency, schema: {type: string, enum: [KGS, USD, EUR]}}
+        - {in: query, name: maxPrice, schema: {type: integer, minimum: 1, maximum: 100000000}}
+        - {in: query, name: sort, schema: {type: string, enum: [latest, date, price_asc, price_desc]}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+        - {in: query, name: limit, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Published tours; an empty list is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tours, total, page, limit]
+                properties:
+                  tours: {type: array, items: {$ref: '#/components/schemas/Tour'}}
+                  total: {type: integer, minimum: 0}
+                  page: {type: integer, minimum: 1}
+                  limit: {type: integer, minimum: 1, maximum: 100}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /tours/{slug}:
+    parameters:
+      - {$ref: '#/components/parameters/Slug'}
+    get:
+      summary: Retrieve one public offer
+      responses:
+        '200':
+          description: Public offer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tour]
+                properties:
+                  tour: {$ref: '#/components/schemas/Tour'}
+        '404': {$ref: '#/components/responses/Error'}
+  /leads:
+    post:
+      summary: Store a travel enquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadInput'
+      responses:
+        '201':
+          description: Persisted enquiry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {type: integer, minimum: 1}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /admin/tours:
+    get:
+      summary: List operator offers, including drafts
+      security: [{operator: []}]
+      responses:
+        '200': {description: Operator listing}
+        '401': {$ref: '#/components/responses/Error'}
+    post:
+      summary: Create or publish an offer
+      security: [{operator: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TourInput'
+      responses:
+        '201': {$ref: '#/components/responses/AdminTour'}
+        '422': {$ref: '#/components/responses/Error'}
+  /admin/leads:
+    get:
+      summary: List enquiries containing contact details
+      security: [{operator: []}]
+      responses:
+        '200': {description: Private list; do not cache}
+        '401': {$ref: '#/components/responses/Error'}
+  /admin/leads/{id}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: integer, minimum: 1}}
+    patch:
+      summary: Record an enquiry status change
+      security: [{operator: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {enum: [new, in_progress, contacted, proposal, completed, cancelled]}
+      responses:
+        '200': {description: Updated enquiry}
+        '404': {$ref: '#/components/responses/Error'}
+  /admin/tours/{slug}:
+    parameters:
+      - {$ref: '#/components/parameters/Slug'}
+    get:
+      summary: Read a draft or published tour
+      security: [{operator: []}]
+      responses:
+        '200': {$ref: '#/components/responses/AdminTour'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      summary: Replace editable fields, including publication
+      security: [{operator: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TourInput'}
+      responses:
+        '200': {$ref: '#/components/responses/AdminTour'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Remove a tour while preserving existing enquiries
+      security: [{operator: []}]
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/Error'}
+  /{collection}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+    get:
+      summary: List published editorial content
+      responses:
+        '200':
+          description: Published editorial content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Editorial'}}
+  /{collection}/{slug}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {$ref: '#/components/parameters/Slug'}
+    get:
+      summary: Read one published editorial entry
+      responses:
+        '200':
+          description: Published editorial entry
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: {$ref: '#/components/schemas/Editorial'}
+        '404': {$ref: '#/components/responses/Error'}
+  /admin/content/{collection}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+    get:
+      summary: List editorial entries including drafts
+      security: [{operator: []}]
+      responses:
+        '200':
+          description: Private collection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/AdminEditorial'}}
+    post:
+      summary: Create a draft or publish a verified entry
+      security: [{operator: []}]
+      requestBody: {$ref: '#/components/requestBodies/EditorialInput'}
+      responses:
+        '201': {$ref: '#/components/responses/AdminEditorial'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /admin/content/{collection}/{slug}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {$ref: '#/components/parameters/Slug'}
+    get:
+      summary: Read a draft or published editorial entry
+      security: [{operator: []}]
+      responses:
+        '200': {$ref: '#/components/responses/AdminEditorial'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      summary: Replace editorial fields, including publication
+      security: [{operator: []}]
+      requestBody: {$ref: '#/components/requestBodies/EditorialInput'}
+      responses:
+        '200': {$ref: '#/components/responses/AdminEditorial'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Remove the editorial entry
+      security: [{operator: []}]
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/Error'}
+  /admin/media:
+    get:
+      summary: List uploaded photos
+      security: [{operator: []}]
+      responses:
+        '200':
+          description: Media library
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Media'}}
+    post:
+      summary: Upload a publication-cleared JPEG or PNG
+      description: Maximum compressed input size is 4 MiB. Original metadata is discarded.
+      security: [{operator: []}]
+      parameters:
+        - {in: query, name: name, schema: {type: string, maxLength: 120}}
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+      responses:
+        '201':
+          description: Stored photo with an unlisted public URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  media: {$ref: '#/components/schemas/Media'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    operator: {type: http, scheme: bearer}
+  parameters:
+    Slug:
+      in: path
+      name: slug
+      required: true
+      schema: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'}
+    Collection:
+      in: path
+      name: collection
+      required: true
+      schema: {type: string, enum: [destinations, resorts, hotels, services, articles, reviews]}
+  requestBodies:
+    EditorialInput:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/EditorialInput'}
+  responses:
+    AdminTour:
+      description: Tour with editorial identifiers and publication status
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tour: {$ref: '#/components/schemas/AdminTour'}
+    AdminEditorial:
+      description: Private editorial entry
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              item: {$ref: '#/components/schemas/AdminEditorial'}
+    Error:
+      description: Failure; no submission confirmation
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: {type: string}
+                  message: {type: string}
+                  fields: {type: object, additionalProperties: {type: string}}
+  schemas:
+    Region: {enum: [turkey, egypt, asia, europe]}
+    Tour:
+      type: object
+      required: [slug, title, region, destination]
+      properties:
+        slug: {type: string}
+        title: {type: string}
+        region: {$ref: '#/components/schemas/Region'}
+        destination: {type: string}
+        summary: {type: string}
+        description: {type: string}
+        departureCity: {type: string}
+        departureDate: {type: [string, 'null'], format: date}
+        nights: {type: [integer, 'null']}
+        travelersMax: {type: [integer, 'null']}
+        priceAmount: {type: [integer, 'null']}
+        priceCurrency: {type: string}
+        priceUnit: {type: string}
+        mealPlan: {type: string}
+        hotelStars: {type: [integer, 'null']}
+        image: {type: string}
+        hot: {type: boolean}
+    LeadInput:
+      type: object
+      required: [name, phone, travelers, consent]
+      properties:
+        name: {type: string, maxLength: 100}
+        phone: {type: string}
+        region: {type: string}
+        budget: {type: string}
+        dates: {type: string}
+        travelers: {type: integer, minimum: 1, maximum: 30}
+        consent: {const: true}
+        comment: {type: string}
+        tourSlug: {type: string}
+        website: {const: ''}
+    TourInput:
+      allOf:
+        - {$ref: '#/components/schemas/Tour'}
+        - type: object
+          properties:
+            published: {type: boolean}
+            expiresAt: {type: [string, 'null'], format: date-time}
+            source: {type: string, maxLength: 500}
+    AdminTour:
+      allOf:
+        - {$ref: '#/components/schemas/TourInput'}
+        - type: object
+          properties:
+            id: {type: integer, minimum: 1}
+            updatedAt: {type: string, format: date-time}
+    Editorial:
+      type: object
+      required: [slug, title]
+      properties:
+        slug: {type: string, minLength: 2, maxLength: 80}
+        title: {type: string, minLength: 2, maxLength: 120}
+        summary: {type: string, maxLength: 500}
+        body: {type: string, maxLength: 18000}
+        image: {type: string, maxLength: 250}
+        seoTitle: {type: string, maxLength: 120}
+        seoDescription: {type: string, maxLength: 250}
+    EditorialInput:
+      allOf:
+        - {$ref: '#/components/schemas/Editorial'}
+        - type: object
+          properties:
+            source: {type: string, maxLength: 500}
+            published: {type: boolean}
+            permissionConfirmed: {type: boolean}
+    AdminEditorial:
+      allOf:
+        - {$ref: '#/components/schemas/EditorialInput'}
+        - type: object
+          properties:
+            id: {type: integer, minimum: 1}
+            updatedAt: {type: string, format: date-time}
+    Media:
+      type: object
+      required: [id, name, url, contentType, width, height, createdAt]
+      properties:
+        id: {type: integer, minimum: 1}
+        name: {type: string}
+        url: {type: string}
+        contentType: {type: string, enum: [image/jpeg, image/png]}
+        width: {type: integer, minimum: 1, maximum: 4096}
+        height: {type: integer, minimum: 1, maximum: 4096}
+        createdAt: {type: string, format: date-time}

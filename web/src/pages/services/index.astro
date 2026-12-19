@@ -1,0 +1,48 @@
+---
+import AsmanArrow from "../../components/editorial/AsmanArrow.astro";
+import AsmanEditorial from "../../components/editorial/AsmanEditorial.astro";
+import AsmanBreadcrumb from "../../components/editorial/AsmanBreadcrumb.astro";
+import AsmanPrompt from "../../components/editorial/AsmanPrompt.astro";
+---
+<AsmanEditorial title="Услуги" description="Индивидуальный подбор путешествия под ваш бюджет и подборка актуальных горящих предложений Asman Travel.">
+  <AsmanBreadcrumb current="Услуги" />
+  <header class="ed-head shell">
+    <div>
+      <p class="ed-label">Что делает Asman Travel</p>
+      <h1>Подбор тура</h1>
+    </div>
+    <p class="ed-deck">Можно прийти с точными датами, а можно только с мыслью «хочу к морю». Начнём с того, что вы уже знаете о поездке.</p>
+  </header>
+  <section class="ed-service-list shell" aria-label="Услуги агентства">
+    <article>
+      <span class="ed-index">01</span>
+      <div>
+        <h2>Индивидуальный подбор</h2>
+        <p>Укажите направление или оставьте его открытым. Расскажите, с кем едете, какие даты удобны и сколько готовы потратить на поездку.</p>
+        <a href="/find/" class="ed-action">Оставить заявку <span aria-hidden="true"><AsmanArrow /></span></a>
+      </div>
+      <img src="/media/hero-small.webp" alt="" loading="lazy" decoding="async" />
+    </article>
+    <article>
+      <span class="ed-index">02</span>
+      <div>
+        <h2>Горящие туры</h2>
+        <p>Если даты гибкие, начните с актуальных предложений. Перед оплатой уточните наличие мест, полную стоимость и то, что входит в тур.</p>
+        <a href="/hot/" class="ed-action">Смотреть предложения <span aria-hidden="true"><AsmanArrow /></span></a>
+      </div>
+      <img src="/media/egypt.webp" alt="" loading="lazy" decoding="async" />
+    </article>
+  </section>
+  <section class="ed-process shell" aria-labelledby="process-title">
+    <div>
+      <p class="ed-label">От идеи до решения</p>
+      <h2 id="process-title">Как начать</h2>
+    </div>
+    <ol>
+      <li>Опишите желаемый отдых и ориентир по бюджету.</li>
+      <li>Обсудите подходящие варианты, условия и то, что уже включено.</li>
+      <li>Сверьте итоговую стоимость и принимайте решение о бронировании.</li>
+    </ol>
+  </section>
+  <AsmanPrompt title="Начните с нескольких деталей" description="Дата, количество путешественников и бюджет — этого достаточно для первого разговора." />
+</AsmanEditorial>
