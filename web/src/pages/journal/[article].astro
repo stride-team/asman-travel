@@ -18,7 +18,7 @@ const { entry } = Astro.props;
   <AsmanBreadcrumb current={entry.title} trail={[{ label: "Журнал", href: "/journal/" }]} />
   <article class="shell">
     <header class="ed-article-head">
-      <p class="ed-label">{entry.topic} / {entry.number}</p>
+      <p class="ed-label">{entry.topic}</p>
       <h1>{entry.title}</h1>
       <p class="ed-deck">{entry.deck}</p>
     </header>

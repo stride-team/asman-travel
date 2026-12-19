@@ -168,7 +168,9 @@ main.admin-wrap { padding-bottom: 4rem; }
 }
 @media (max-width: 33rem) {
   .admin-form-grid, .admin-login form, .admin-lead form { grid-template-columns: 1fr; }
-  .admin-login .admin-button, .admin-lead form .admin-button { justify-self: start; }
+  .admin-login .admin-button, .admin-lead form .admin-button { width: 100%; }
+  .admin-masthead-row { gap: .5rem; }
+  .admin-panel, .admin-dialog { padding: 1rem; }
 }
 
 .admin-media-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: start; max-width: 46rem; margin-bottom: 1rem; }

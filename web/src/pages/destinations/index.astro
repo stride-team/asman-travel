@@ -21,7 +21,6 @@ import { travelRegions } from "../../data/asman-editorial";
           <img src={region.image} alt="" loading={Number(region.number) < 3 ? "eager" : "lazy"} fetchpriority={region.number === "01" ? "high" : "auto"} decoding="async" />
         </div>
         <div class="ed-dest-bottom">
-          <span class="ed-index">{region.number}</span>
           <div>
             <h2>{region.name}</h2>
             <p>{region.title}</p>

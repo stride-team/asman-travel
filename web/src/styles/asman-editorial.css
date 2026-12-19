@@ -1,4 +1,4 @@
-/* Inner pages: the boarding-pass rule and index repeat, while each page has its own layout. */
+/* Shared typography, page width and controls for the travel guides. */
 .asman-ed {
   --ed-ink: var(--ink, #172638);
   --ed-muted: var(--muted, #48576a);
@@ -8,13 +8,12 @@
   --ed-night: var(--blue-deep, #0f225f);
   --ed-light-blue: #e5ecf6;
   --ed-rule: var(--line, #d6d6ce);
-  --ed-gutter: clamp(2rem, 8vw, 9rem);
-  --ed-space: clamp(2.75rem, 8vw, 7rem);
+  --ed-space: var(--section);
   color: var(--ed-ink);
   padding-block-end: var(--ed-space);
 }
 .asman-ed .shell {
-  width: min(calc(100% - var(--ed-gutter)), 78rem);
+  width: min(calc(100% - var(--gutter) * 2), 78rem);
   margin-inline: auto;
 }
 .asman-ed :is(h1, h2, h3, p, figure) { margin: 0; }
@@ -27,14 +26,13 @@
 .asman-ed .ed-label,
 .asman-ed .ed-index,
 .asman-ed .ed-feature figcaption {
-  font-family: var(--mono, "Consolas", monospace);
-  font-size: .75rem;
+  font-family: var(--body);
+  font-size: .8125rem;
   font-weight: 600;
   line-height: 1.5;
-  letter-spacing: .11em;
-  text-transform: uppercase;
 }
 .asman-ed .ed-label, .asman-ed .ed-index { color: var(--ed-blue); }
+.asman-ed .ed-index { font-variant-numeric: tabular-nums; }
 .asman-ed .ed-deck {
   font-size: clamp(1.125rem, 1.05rem + .42vw, 1.48rem);
   line-height: 1.55;
@@ -69,9 +67,9 @@
 .asman-ed .ed-head h1,
 .asman-ed .ed-article-head h1,
 .asman-ed .ed-missing h1 {
-  font-size: clamp(2.65rem, 1.35rem + 5.4vw, 7rem);
-  font-weight: 680;
-  line-height: .98;
+  font-size: clamp(2.5rem, 1.4rem + 4.7vw, 6rem);
+  font-weight: 630;
+  line-height: 1.04;
   letter-spacing: -.05em;
   margin-block-start: .18em;
 }
@@ -101,7 +99,7 @@
   font-weight: 680;
   background: var(--ed-blue);
   border: 1px solid var(--ed-blue);
-  border-radius: 999px;
+  border-radius: var(--control-radius);
   transition: color .2s ease, background-color .2s ease, border-color .2s ease;
 }
 .asman-ed .ed-action span { font-size: 1.1em; }
@@ -128,7 +126,7 @@
 }
 .asman-ed .ed-gallery {
   display: grid;
-  grid-template-columns: 1.17fr .83fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
   column-gap: clamp(1rem, 3.5vw, 3.5rem);
   row-gap: clamp(2rem, 5vw, 4rem);
   align-items: start;
@@ -140,7 +138,6 @@
   gap: 1.1rem;
   min-width: 0;
 }
-.asman-ed .ed-dest-card:nth-child(even) { margin-block-start: clamp(1.5rem, 5.5vw, 5rem); }
 .asman-ed .ed-dest-photo,
 .asman-ed .ed-feature-photo,
 .asman-ed .ed-journal-thumb,
@@ -158,13 +155,9 @@
   height: 100%;
   object-fit: cover;
 }
-.asman-ed :is(.ed-dest-photo,.ed-journal-thumb) img { transition: transform .45s ease; }
-@media (hover: hover) {
-  .asman-ed .ed-dest-card:hover img, .asman-ed .ed-journal-entry:hover img { transform: scale(1.035); }
-}
 .asman-ed .ed-dest-bottom {
   display: grid;
-  grid-template-columns: max-content 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: clamp(.7rem, 1.5vw, 1.4rem);
   padding-block-end: 1.1rem;
@@ -296,7 +289,7 @@
 }
 .asman-ed .ed-service-list article {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) minmax(0, .85fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
   gap: clamp(1rem, 4vw, 4rem);
   padding-block: clamp(1.2rem, 4vw, 2.6rem);
   border-bottom: 1px solid var(--ed-rule);
@@ -426,15 +419,13 @@
   .asman-ed .ed-journal-feature .ed-feature-photo { aspect-ratio: 1.47 / 1; }
   .asman-ed .ed-review { grid-template-columns: minmax(0, 1fr); }
   .asman-ed .ed-review-image { min-height: auto; aspect-ratio: 1.75 / 1; }
-  .asman-ed .ed-service-list article { grid-template-columns: max-content minmax(0, 1fr); }
-  .asman-ed .ed-service-list img { grid-column: 2; }
+  .asman-ed .ed-service-list article { grid-template-columns: minmax(0, 1fr); }
   .asman-ed .ed-missing { row-gap: 1.4rem; }
 }
 @media (max-width: 35rem) {
   .asman-ed .ed-gallery,
   .asman-ed .ed-facets,
   .asman-ed .ed-related ul { grid-template-columns: minmax(0, 1fr); }
-  .asman-ed .ed-dest-card:nth-child(even) { margin-block-start: 0; }
   .asman-ed .ed-dest-card:nth-child(n) .ed-dest-photo { aspect-ratio: 1.4 / 1; }
   .asman-ed .ed-gallery { row-gap: 1.55rem; }
   .asman-ed .ed-dest-card { gap: .75rem; }
@@ -445,8 +436,7 @@
   .asman-ed .ed-journal-entry .ed-arrow-box { align-self: end; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asman-ed :is(.ed-action,.ed-arrow-box,.ed-dest-photo img,.ed-journal-thumb img) { transition: none; }
-  .asman-ed :is(.ed-dest-card,.ed-journal-entry):hover img { transform: none; }
+  .asman-ed :is(.ed-action,.ed-arrow-box) { transition: none; }
 }
 .asman-ed .ed-cms { margin-block-end: var(--ed-space); overflow-wrap: anywhere; }
 .asman-ed :is(.ed-journal-list,.ed-review) + .ed-cms { margin-block-start: var(--ed-space); }

@@ -8,7 +8,7 @@ const { hot = false } = Astro.props;
   <section class:list={['at-catalog-head', hot && 'at-catalog-head--hot']} aria-labelledby="at-catalog-heading">
     <div class="at-shell at-head-grid">
       <div class="at-head-copy">
-        <p class="at-kicker"><span>01</span> {hot ? 'Предложения с ближайшими датами' : 'Каталог путешествий'}</p>
+        {hot && <p class="at-kicker">Ближайшие даты</p>}
         <h1 id="at-catalog-heading">{hot ? 'Горящие туры' : 'Туры по миру'}<span aria-hidden="true">.</span></h1>
         <p>{hot ? 'Смотрите выделенные агентством предложения. В каталоге только опубликованные варианты, срок которых ещё не истёк.' : 'От Средиземного моря до берегов Азии. Уточните направление, дату и бюджет или поручите подбор менеджеру.'}</p>
         <nav class="at-catalog-nav" aria-label="Разделы каталога">
@@ -50,7 +50,6 @@ const { hot = false } = Astro.props;
     </form>
     <div class="at-results-head">
       <div>
-        <p class="at-kicker"><span>02</span> {hot ? 'Места и даты' : 'Выбирайте путешествие'}</p>
         <h2 id="at-results-title">{hot ? 'Туры в подборке' : 'Предложения'}</h2>
       </div>
       <div class="at-results-tools" data-results-tools hidden>
@@ -66,7 +65,6 @@ const { hot = false } = Astro.props;
     <p class="at-results-count" data-results-count role="status" aria-atomic="true" hidden></p>
     <noscript><p class="at-noscript">Для загрузки актуальных предложений нужен JavaScript. <a href="/contacts/">Свяжитесь с Asman Travel</a>, чтобы узнать варианты.</p></noscript>
     <div class="at-state" data-catalog-state hidden>
-      <p class="at-kicker" data-state-kicker aria-hidden="true">ASMAN TRAVEL &nbsp;/&nbsp; КАТАЛОГ</p>
       <h3 data-state-title></h3>
       <p data-state-text></p>
       <div class="at-actions">
@@ -83,7 +81,6 @@ const { hot = false } = Astro.props;
   </section>
   <section class="at-shell at-next">
     <div>
-      <p class="at-kicker"><span>03</span> Маршрут начинается с идеи</p>
       <h2>Не уверены, куда?</h2>
       <p>Расскажите о вашем отдыхе, а направление выберем вместе.</p>
     </div>

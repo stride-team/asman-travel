@@ -1,5 +1,7 @@
 ---
 import "@fontsource-variable/manrope";
+import '@fontsource-variable/golos-text';
+import '../styles/global.css';
 import {intro} from '../i18n/intro';
 declare const __ASMAN_PREVIEW__: boolean;
 interface Props { locale: keyof typeof intro }
@@ -16,7 +18,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>{copy.title} · Asman Travel</title>
   <meta name="description" content={copy.summary}/>
-  <meta name="theme-color" content="#f8f4eb"/>
+  <meta name="theme-color" content="#f7f5f0"/>
   <link rel="icon" href="/media/logo.png"/>
   {__ASMAN_PREVIEW__ && <meta name="robots" content="noindex, nofollow"/>}
   {canonical && <link rel="canonical" href={canonical}/>}
@@ -31,7 +33,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
   <main>
     <section class="intro">
       <div class="content"><p class="overline">{copy.origin}</p><h1>{copy.title}</h1><p class="copy">{copy.summary}</p><a class="action" href="/find/" lang={copy.htmlLang}>{copy.action} →</a><p class="micro">{copy.handoff}</p></div>
-      <img src="/media/hero.webp" srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="(max-width: 790px) 100vw, 52vw" width="1536" height="1024" alt="" fetchpriority="high"/>
+      <img src="/media/hero.webp" srcset="/media/hero-small.webp 800w, /media/hero.webp 1536w" sizes="(max-width: 720px) 95vw, (max-width: 1536px) 54vw, 810px" width="1536" height="1024" alt="" fetchpriority="high"/>
     </section>
     <section class="places" aria-label={copy.label}>
       <h2>{copy.label}</h2>
@@ -41,23 +43,33 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
   <footer><a href="https://www.instagram.com/asmantravel_jld/">{copy.contacts} →</a></footer>
 </body>
 </html>
-<style is:global>
-  *,*::before,*::after{box-sizing:border-box}
-  body{margin:0;background:#f8f4eb;color:#092f46;font-family:'Manrope Variable',system-ui,sans-serif}
-  a{color:inherit}a:focus-visible{outline:3px solid #a74111;outline-offset:4px}
-  header,footer,.places{padding-inline:clamp(1rem,6vw,7rem)}
-  header{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding-block:.65rem}
-  header img{display:block;background:white}nav{display:flex;gap:clamp(.4rem,2vw,2rem);flex-wrap:wrap;justify-content:flex-end}
-  nav a{font-size:.84rem;text-underline-offset:4px;padding-block:.65rem}nav a[aria-current]{font-weight:800}
-  .intro{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.1fr);min-height:min(700px,75svh)}
-  .content{align-self:center;padding:clamp(1.4rem,6vw,7rem);max-width:55rem}
-  h1{font-size:clamp(2.2rem,5.7vw,6.2rem);line-height:.98;letter-spacing:-.07em;margin:.35em 0;overflow-wrap:anywhere}
-  .copy{max-width:42ch;line-height:1.6}.overline{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
-  .intro>img{height:100%;width:100%;object-fit:cover;min-height:18rem}
-  .action{display:inline-flex;align-items:center;padding:.7em 1.25em;min-height:44px;background:#0b3952;color:white;text-decoration:none;font-weight:800}
-  .micro{font-size:.8rem}.places{margin:clamp(3rem,7vw,7rem) auto}.places h2{font-size:clamp(1.6rem,3.4vw,3.5rem);letter-spacing:-.05em}
-  ul{padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.6rem,2vw,2rem);list-style:none}
-  li img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
-  li p{font-weight:800}footer{padding-block:2rem;background:#092f46;color:white}
-  @media(max-width:790px){.intro{grid-template-columns:1fr}.intro>img{height:auto;aspect-ratio:4/3;min-height:0}ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+<style>
+  header, footer, .places, .intro { width: min(calc(100% - 2 * var(--gutter)), var(--shell)); margin-inline: auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .5rem; }
+  header > a { flex: none; }
+  header img { display: block; width: 3rem; height: 3rem; background: white; }
+  nav { display: flex; gap: .25rem clamp(.75rem, 2vw, 1.5rem); flex-wrap: wrap; justify-content: end; }
+  nav a { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .875rem; }
+  nav a[aria-current] { color: var(--blue); font-weight: 650; }
+  .intro { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.25rem, 3vw, 3rem); padding-top: clamp(1rem, 3vw, 3rem); }
+  .content { align-self: center; }
+  h1 { font-size: clamp(2.25rem, 5.4vw, 5.5rem); font-weight: 630; line-height: 1.04; letter-spacing: -.045em; margin: .5rem 0 1rem; overflow-wrap: anywhere; text-wrap: balance; }
+  .copy { max-width: 42ch; color: var(--muted); }
+  .overline { color: var(--blue); font-size: .8125rem; font-weight: 600; margin: 0; }
+  .intro > img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .action { display: inline-flex; align-items: center; padding: .625rem 1rem; min-height: 2.75rem; border-radius: var(--control-radius); background: var(--blue); color: white; text-decoration: none; font-weight: 620; }
+  .action:hover { background: var(--blue-deep); }
+  .micro { font-size: .8125rem; color: var(--muted); margin: .75rem 0 0; }
+  .places { margin-block: var(--section); }
+  .places h2 { font-size: clamp(1.75rem, 3.4vw, 3rem); font-weight: 630; letter-spacing: -.035em; }
+  ul { padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 2rem); list-style: none; }
+  li img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  li p { font-weight: 620; margin-block: .5rem 0; }
+  footer { padding-block: 1.5rem; border-top: 1px solid var(--line); }
+  footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  @media (max-width: 45rem) {
+    .intro { grid-template-columns: minmax(0, 1fr); }
+    .intro > img { height: auto; aspect-ratio: 16 / 9; }
+    ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
