@@ -1,6 +1,6 @@
 services:
   db:
-    image: public.ecr.aws/docker/library/postgres:17-bookworm@sha256:9022147e05b362b1e08f5c765dfffc9c880b322bfa59501c24190c92f6ee77b7
+    image: postgres:17-bookworm
     environment:
       POSTGRES_DB: asman
       POSTGRES_USER: asman
